@@ -4,6 +4,7 @@ import SeoHead from '@/components/seo-head';
 import Navbar from '@/custom_components/Navbar';
 import Footer from '@/custom_components/Footer';
 import PageHero from '@/custom_components/PageHero';
+import AdmissionDisclaimer from '@/custom_components/AdmissionDisclaimer';
 import {
     CreditCard,
     Calculator,
@@ -802,6 +803,7 @@ export default function TuitionFees({ content }: { content: TuitionFeesContent }
             </main>
 
             {/* Footer */}
+            <AdmissionDisclaimer />
             <Footer />
         </div>
     );

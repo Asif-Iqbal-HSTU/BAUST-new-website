@@ -108,9 +108,11 @@ class Seo
             $notice = (array) (is_object($notice) && method_exists($notice, 'toArray') ? $notice->toArray() : $notice);
             $seo['title'] = self::clean($notice['title'] ?? '');
             $seo['description'] = self::excerpt($notice['excerpt'] ?? null) ?: self::excerpt($notice['content'] ?? null);
-            if (in_array($notice['attachment_type'] ?? null, ['image', 'jpg', 'png'], true) && ! empty($notice['attachment'])) {
+            if (in_array($notice['attachment_type'] ?? null, ['image', 'jpg', 'jpeg', 'png'], true) && ! empty($notice['attachment'])) {
                 $seo['image'] = $notice['attachment'];
             }
+            // Otherwise the first photo of its gallery, if it has one.
+            $seo['image'] ??= collect($notice['files'] ?? [])->firstWhere('kind', 'photo')['path'] ?? null;
             $seo['type'] = 'article';
             $seo['jsonLd'][] = array_filter([
                 '@context' => 'https://schema.org',

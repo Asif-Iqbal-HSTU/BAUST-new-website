@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
+import type { Page } from '@inertiajs/core';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem, type SharedData } from '@/types';
 import { update, store, index } from '@/routes/admin/members';
@@ -28,7 +29,10 @@ import {
     AlertCircle,
     X,
     ExternalLink,
+    Globe,
+    Link2,
 } from 'lucide-react';
+import { GoogleScholarIcon, ResearchGateIcon } from '@/custom_components/ResearchProfileLinks';
 
 interface DeptItem {
     name: string;
@@ -59,6 +63,8 @@ interface Member {
     phone: string | null;
     email: string | null;
     personal_email: string | null;
+    google_scholar_url?: string | null;
+    researchgate_url?: string | null;
     education: string[];
     order: number;
     photo: string | null;
@@ -67,6 +73,14 @@ interface Member {
 interface Props {
     member: Member | null;
     departments: (string | DeptItem)[];
+    /** "My Profile": the person edits their own profile; position fields are locked. */
+    selfService?: boolean;
+    /** Self-service: the person has more profiles (show a link back to the list). */
+    hasOtherProfiles?: boolean;
+    /** Self-service: changes wait for the focal point's approval before going live. */
+    needsReview?: boolean;
+    /** Self-service: when the person's not-yet-approved changes were submitted. */
+    pendingSince?: string | null;
 }
 
 type DossierTab = 'biography' | 'experience' | 'research' | 'publications' | 'achievements' | 'seminars' | 'training' | 'others';
@@ -94,6 +108,8 @@ interface FormState {
     phone: string;
     email: string;
     personal_email: string;
+    google_scholar_url: string;
+    researchgate_url: string;
     education: string[];
     order: number | null;
     photo_file: File | null;
@@ -168,14 +184,17 @@ function rankLabel(value: string): string {
     return RANK_OPTIONS.find(opt => opt.value === value)?.label || value;
 }
 
-export default function Form({ member, departments = [] }: Props) {
+export default function Form({ member, departments = [], selfService = false, hasOtherProfiles = false, needsReview = false, pendingSince = null }: Props) {
     const isEdit = !!member;
     const { auth } = usePage<SharedData>().props;
     const user = auth.user;
 
     const [activeDossierTab, setActiveDossierTab] = useState<DossierTab>('biography');
 
-    const breadcrumbs: BreadcrumbItem[] = [
+    const breadcrumbs: BreadcrumbItem[] = selfService ? [
+        { title: 'My Profile', href: hasOtherProfiles ? '/my-profile?list=1' : '#' },
+        ...(hasOtherProfiles ? [{ title: member?.name ?? '', href: '#' }] : []),
+    ] : [
         { title: 'Dashboard', href: '/dashboard' },
         { title: 'Manage Members', href: '/admin/members' },
         { title: isEdit ? `Edit: ${member.name}` : 'Add New Member', href: '#' },
@@ -204,6 +223,8 @@ export default function Form({ member, departments = [] }: Props) {
         phone: member?.phone || '',
         email: member?.email || '',
         personal_email: member?.personal_email || '',
+        google_scholar_url: member?.google_scholar_url || '',
+        researchgate_url: member?.researchgate_url || '',
         education: member?.education && member.education.length > 0 ? member.education : [''],
         order: member?.order ?? null,
         photo_file: null as File | null,
@@ -355,7 +376,8 @@ export default function Form({ member, departments = [] }: Props) {
         const submitOptions = {
             forceFormData: true,
             preserveScroll: true,
-            onSuccess: () => {
+            onSuccess: (page: Page) => {
+                const flashSuccess = (page.props as { flash?: { success?: string | null } }).flash?.success;
                 const isEx = data.status === 'ex_faculty';
                 const statusLabel = isEx
                     ? 'Ex-Member'
@@ -369,6 +391,17 @@ export default function Form({ member, departments = [] }: Props) {
                 setData('clear_photo', false);
                 if (fileInputRef.current) {
                     fileInputRef.current.value = '';
+                }
+
+                if (selfService) {
+                    // The server says whether it went live or was sent for review.
+                    setFeedbackModal({
+                        isOpen: true,
+                        type: 'success',
+                        title: needsReview ? 'Sent for review' : 'Profile updated',
+                        message: flashSuccess || 'Your profile has been saved.',
+                    });
+                    return;
                 }
 
                 setFeedbackModal({
@@ -396,7 +429,9 @@ export default function Form({ member, departments = [] }: Props) {
             },
         };
 
-        if (isEdit) {
+        if (selfService && member) {
+            post(`/my-profile/members/${member.id}`, submitOptions);
+        } else if (isEdit) {
             post(update(member.id).url, submitOptions);
         } else {
             post(store().url, submitOptions);
@@ -464,7 +499,7 @@ export default function Form({ member, departments = [] }: Props) {
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
-            <Head title={isEdit ? `Edit Member - ${member.name}` : 'Add Member - Academic Directory'} />
+            <Head title={selfService ? 'My Profile' : isEdit ? `Edit Member - ${member.name}` : 'Add Member - Academic Directory'} />
 
             <div className="p-4 sm:p-6 lg:p-8 max-w-5xl mx-auto space-y-6">
                 {/* Header Banner */}
@@ -472,7 +507,7 @@ export default function Form({ member, departments = [] }: Props) {
                     <div>
                         <div className="flex items-center gap-2 mb-1">
                             <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
-                                {isEdit ? 'Directory Member Editor' : 'New Directory Profile'}
+                                {selfService ? 'My Profile' : isEdit ? 'Directory Member Editor' : 'New Directory Profile'}
                             </span>
                             <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">
                                 Department: {String(data.department).toUpperCase()}
@@ -482,11 +517,24 @@ export default function Form({ member, departments = [] }: Props) {
                             {isEdit ? member.name : 'Add Faculty / Academic Member'}
                         </h1>
                         <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 mt-0.5">
-                            Manage full directory bio, contact info, qualifications, and rich modal dossiers.
+                            {selfService
+                                ? 'Keep your public profile up to date: photo, contact details, education, research and more. Changes appear on the website as soon as you save.'
+                                : 'Manage full directory bio, contact info, qualifications, and rich modal dossiers.'}
                         </p>
                     </div>
 
                     <div className="flex items-center gap-2.5">
+                        {selfService ? (
+                            <a
+                                href={`/${member?.department ?? ''}/faculty`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold text-gray-700 dark:text-gray-200 bg-white dark:bg-neutral-800 border border-gray-300 dark:border-neutral-700 hover:bg-gray-50 dark:hover:bg-neutral-700 transition-colors shadow-xs"
+                            >
+                                <Globe className="w-3.5 h-3.5" />
+                                <span>View on website</span>
+                            </a>
+                        ) : (
                         <Link
                             href={index()}
                             className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold text-gray-700 dark:text-gray-200 bg-white dark:bg-neutral-800 border border-gray-300 dark:border-neutral-700 hover:bg-gray-50 dark:hover:bg-neutral-700 transition-colors shadow-xs"
@@ -494,8 +542,22 @@ export default function Form({ member, departments = [] }: Props) {
                             <ArrowLeft className="w-3.5 h-3.5" />
                             <span>Back to Members</span>
                         </Link>
+                        )}
                     </div>
                 </div>
+
+                {selfService && needsReview && (
+                    <div className={`rounded-2xl border px-5 py-4 text-sm ${pendingSince ? 'border-amber-200 bg-amber-50 text-amber-900' : 'border-emerald-200 bg-emerald-50 text-emerald-900'}`}>
+                        {pendingSince ? (
+                            <>
+                                <strong>Waiting for review.</strong> Your changes from {new Date(pendingSince).toLocaleString()} are with your department's focal point.
+                                The form below shows your changed version; the website still shows the old one until they approve. You can keep editing — saving again updates the same request.
+                            </>
+                        ) : (
+                            <>Changes you save here are sent to your department's focal point for a quick review, and appear on the website once approved.</>
+                        )}
+                    </div>
+                )}
 
                 <form onSubmit={handleSubmit} className="space-y-6">
                     {/* SECTION 1: Identity & Basic Position */}
@@ -536,6 +598,7 @@ export default function Form({ member, departments = [] }: Props) {
                                 </label>
                                 <select
                                     value={data.category || ''}
+                                    disabled={selfService}
                                     onChange={e => {
                                         const code = e.target.value;
                                         setData('category', code);
@@ -556,6 +619,7 @@ export default function Form({ member, departments = [] }: Props) {
                                     type="text"
                                     placeholder="Designation as shown publicly, e.g. Associate Professor & Head"
                                     value={data.designation}
+                                    disabled={selfService}
                                     onChange={e => setData('designation', e.target.value)}
                                     className="w-full rounded-xl border border-gray-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-sm text-gray-900 dark:text-white px-3.5 py-2.5 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 shadow-xs transition-colors"
                                     required
@@ -579,7 +643,14 @@ export default function Form({ member, departments = [] }: Props) {
                                 {errors.specialization && <p className="text-xs text-red-500 font-semibold">{errors.specialization}</p>}
                             </div>
 
+                            {selfService && (
+                                <p className="md:col-span-2 -mt-2 text-[11px] text-gray-500">
+                                    Your designation, department and position are set by your department. To change them, contact your department's website focal point.
+                                </p>
+                            )}
+
                             {/* Department Scope */}
+                            {!selfService && (<>
                             <div className="space-y-1.5">
                                 <label className="text-xs font-bold uppercase tracking-wider text-gray-700 dark:text-gray-300">
                                     Department Scope <span className="text-emerald-600">*</span>
@@ -632,6 +703,7 @@ export default function Form({ member, departments = [] }: Props) {
                                 </button>
                                 <p className="text-[11px] text-gray-400">Highlights this member with the "Head of Dept" featured card on the department's Faculty page.</p>
                             </div>
+                            </>)}
 
                             {/* Areas of Interest */}
                             <div className="space-y-2 md:col-span-2 p-4 bg-emerald-50/40 dark:bg-neutral-800/40 rounded-2xl border border-emerald-100 dark:border-neutral-800">
@@ -681,6 +753,7 @@ export default function Form({ member, departments = [] }: Props) {
                     </div>
 
                     {/* SECTION 2: Role, Category & Employment Status */}
+                    {!selfService && (
                     <div className="bg-white dark:bg-neutral-900 rounded-2xl border border-gray-300 dark:border-neutral-800 shadow-sm overflow-hidden">
                         <div className="px-6 py-4 bg-gray-50/70 dark:bg-neutral-800/60 border-b border-gray-200 dark:border-neutral-800 flex items-center justify-between">
                             <div className="flex items-center gap-2.5">
@@ -781,6 +854,7 @@ export default function Form({ member, departments = [] }: Props) {
                             </div>
                         </div>
                     </div>
+                    )}
 
                     {/* SECTION 3: Contact Channels */}
                     <div className="bg-white dark:bg-neutral-900 rounded-2xl border border-gray-300 dark:border-neutral-800 shadow-sm overflow-hidden">
@@ -942,6 +1016,65 @@ export default function Form({ member, departments = [] }: Props) {
                                         ))}
                                     </div>
                                     {errors.phone && <p className="text-xs text-red-500 font-semibold">{errors.phone}</p>}
+                                </div>
+                            </div>
+
+                            {/* Research profiles: Google Scholar / ResearchGate */}
+                            <div className="bg-gray-50/60 dark:bg-neutral-800/40 rounded-2xl p-4 sm:p-5 border border-gray-200 dark:border-neutral-800 space-y-4">
+                                <div>
+                                    <h3 className="text-xs font-bold uppercase tracking-wider text-gray-800 dark:text-gray-200 flex items-center gap-1.5">
+                                        <Link2 className="w-3.5 h-3.5 text-emerald-600" />
+                                        <span>Research Profiles</span>
+                                    </h3>
+                                    <p className="text-[11px] text-gray-500 dark:text-gray-400 mt-0.5">
+                                        Open your own profile on Google Scholar / ResearchGate and copy the address from the browser (Scholar links contain user=; ResearchGate links contain /profile/). Its icon appears on the department faculty card and the profile, and opens this link. Clear a box to remove the icon.
+                                    </p>
+                                </div>
+                                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                                    {([
+                                        { field: 'google_scholar_url', label: 'Google Scholar', Icon: GoogleScholarIcon, color: 'text-[#4285F4]', placeholder: 'https://scholar.google.com/citations?user=...' },
+                                        { field: 'researchgate_url', label: 'ResearchGate', Icon: ResearchGateIcon, color: 'text-[#00CCBB]', placeholder: 'https://www.researchgate.net/profile/...' },
+                                    ] as const).map(({ field, label, Icon, color, placeholder }) => (
+                                        <div key={field} className="space-y-1.5">
+                                            <label htmlFor={field} className="text-xs font-bold uppercase tracking-wider text-gray-700 dark:text-gray-300 flex items-center gap-1.5">
+                                                <Icon className={`w-3.5 h-3.5 ${color}`} />
+                                                <span>{label}</span>
+                                            </label>
+                                            <div className="flex items-center gap-2">
+                                                <input
+                                                    id={field}
+                                                    type="url"
+                                                    inputMode="url"
+                                                    placeholder={placeholder}
+                                                    value={data[field]}
+                                                    onChange={e => setData(field, e.target.value)}
+                                                    className="w-full rounded-xl border border-gray-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-xs sm:text-sm text-gray-900 dark:text-white px-3 py-2.5 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 shadow-xs transition-colors"
+                                                />
+                                                {data[field] && (
+                                                    <>
+                                                        <a
+                                                            href={/^https?:\/\//i.test(data[field]) ? data[field] : `https://${data[field]}`}
+                                                            target="_blank"
+                                                            rel="noopener noreferrer"
+                                                            title={`Open ${label} link`}
+                                                            className="p-2.5 text-gray-400 hover:text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 rounded-xl transition-colors flex-shrink-0"
+                                                        >
+                                                            <ExternalLink className="w-4 h-4" />
+                                                        </a>
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => setData(field, '')}
+                                                            title={`Remove ${label} link`}
+                                                            className="p-2.5 text-gray-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40 rounded-xl transition-colors cursor-pointer flex-shrink-0"
+                                                        >
+                                                            <Trash2 className="w-4 h-4" />
+                                                        </button>
+                                                    </>
+                                                )}
+                                            </div>
+                                            {errors[field] && <p className="text-xs text-red-500 font-semibold">{errors[field]}</p>}
+                                        </div>
+                                    ))}
                                 </div>
                             </div>
                         </div>

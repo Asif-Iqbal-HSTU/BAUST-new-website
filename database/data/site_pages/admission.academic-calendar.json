@@ -31,9 +31,506 @@
             "text": "BAUST reserves the right to change the academic calendar. Always refer to the official documents below for the authoritative schedule."
         },
         "undergraduate_calendar": {
-            "title": "Undergraduate Program — 2026",
-            "subtitle": "Official academic calendar for undergraduate programs",
-            "pdf": "/images/admission/Academic-Calendar-Undergraduate-2026.pdf"
+            "title": "Academic Calendar 2026 (Revised)",
+            "subtitle": "For Undergraduate Programs",
+            "pdf": "/images/admission/Academic-Calendar-Undergraduate-2026-Revised.pdf",
+            "download_label": "Download PDF",
+            "this_week_label": "This week",
+            "semesters": [
+                {
+                    "name": "Winter 2026",
+                    "rows": [
+                        {
+                            "week": "1",
+                            "from": "2026-02-01",
+                            "to": "2026-02-07",
+                            "event": "01 Feb: Class Starts Winter 2026 · Course Registration (Class Week 1)",
+                            "type": "start",
+                            "holidays": [
+                                "04 Feb: Shab-E-Barat*"
+                            ]
+                        },
+                        {
+                            "week": "2",
+                            "from": "2026-02-08",
+                            "to": "2026-02-14",
+                            "event": "Class Week 2",
+                            "type": "class",
+                            "holidays": []
+                        },
+                        {
+                            "week": "3",
+                            "from": "2026-02-15",
+                            "to": "2026-02-21",
+                            "event": "Class Week 3",
+                            "type": "class",
+                            "holidays": [
+                                "21 Feb: Int'l Mother Language Day, Raising Day"
+                            ]
+                        },
+                        {
+                            "week": "4",
+                            "from": "2026-02-22",
+                            "to": "2026-02-28",
+                            "event": "Class Week 4",
+                            "type": "class",
+                            "holidays": []
+                        },
+                        {
+                            "week": "5",
+                            "from": "2026-03-01",
+                            "to": "2026-03-07",
+                            "event": "Class Week 5",
+                            "type": "class",
+                            "holidays": []
+                        },
+                        {
+                            "week": "6",
+                            "from": "2026-03-08",
+                            "to": "2026-03-14",
+                            "event": "Class Week 6",
+                            "type": "class",
+                            "holidays": []
+                        },
+                        {
+                            "week": "7–8",
+                            "from": "2026-03-15",
+                            "to": "2026-03-28",
+                            "event": "Mid Term Vacation and Eid Holiday",
+                            "type": "break",
+                            "holidays": [
+                                "17 Mar: Lailatul Qadar*",
+                                "19–23 Mar: Jumatul Bidah, Eid-Ul-Fitr",
+                                "26 Mar: Independence Day"
+                            ]
+                        },
+                        {
+                            "week": "9",
+                            "from": "2026-03-29",
+                            "to": "2026-04-04",
+                            "event": "Class Week 7 (Class End)",
+                            "type": "class",
+                            "holidays": []
+                        },
+                        {
+                            "week": "10",
+                            "from": "2026-04-05",
+                            "to": "2026-04-11",
+                            "event": "Mid Term Exam",
+                            "type": "midterm",
+                            "holidays": [
+                                "5 Apr: Easter Sunday"
+                            ]
+                        },
+                        {
+                            "week": "11",
+                            "from": "2026-04-12",
+                            "to": "2026-04-18",
+                            "event": "Class Week 8 (Class Resume)",
+                            "type": "class",
+                            "holidays": [
+                                "14 Apr: Bangla Noboborsho"
+                            ]
+                        },
+                        {
+                            "week": "12",
+                            "from": "2026-04-19",
+                            "to": "2026-04-25",
+                            "event": "Class Week 9",
+                            "type": "class",
+                            "holidays": []
+                        },
+                        {
+                            "week": "13",
+                            "from": "2026-04-26",
+                            "to": "2026-05-02",
+                            "event": "Class Week 10",
+                            "type": "class",
+                            "holidays": [
+                                "01 May: May Day, Buddha Purnima, Fire Safety Drill"
+                            ]
+                        },
+                        {
+                            "week": "14",
+                            "from": "2026-05-03",
+                            "to": "2026-05-09",
+                            "event": "Class Week 11",
+                            "type": "class",
+                            "holidays": []
+                        },
+                        {
+                            "week": "15",
+                            "from": "2026-05-10",
+                            "to": "2026-05-16",
+                            "event": "Class Week 12",
+                            "type": "class",
+                            "holidays": []
+                        },
+                        {
+                            "week": "16",
+                            "from": "2026-05-17",
+                            "to": "2026-05-23",
+                            "event": "Class Week 13",
+                            "type": "class",
+                            "holidays": []
+                        },
+                        {
+                            "week": "17",
+                            "from": "2026-05-24",
+                            "to": "2026-05-30",
+                            "event": "Eid Holiday",
+                            "type": "break",
+                            "holidays": [
+                                "26–31 May: Eid-Ul-Azha*"
+                            ]
+                        },
+                        {
+                            "week": "18",
+                            "from": "2026-05-31",
+                            "to": "2026-06-06",
+                            "event": "Class Week 14 (Class End)",
+                            "type": "class",
+                            "holidays": []
+                        },
+                        {
+                            "week": "19",
+                            "from": "2026-06-07",
+                            "to": "2026-06-13",
+                            "event": "PL",
+                            "type": "pl",
+                            "holidays": []
+                        },
+                        {
+                            "week": "20",
+                            "from": "2026-06-14",
+                            "to": "2026-06-20",
+                            "event": "PL",
+                            "type": "pl",
+                            "holidays": []
+                        },
+                        {
+                            "week": "21–25",
+                            "from": "2026-06-21",
+                            "to": "2026-07-25",
+                            "event": "Semester Final Exam, Results Preparation and Publications, RIB Registration and RIB Exam Preparation",
+                            "type": "final",
+                            "holidays": [
+                                "26 Jun: Ashura*",
+                                "12–18 Jul: Graduation Dinner, Industrial Attachment"
+                            ]
+                        },
+                        {
+                            "week": "26",
+                            "from": "2026-07-26",
+                            "to": "2026-08-01",
+                            "event": "RIB Exam",
+                            "type": "rib",
+                            "holidays": []
+                        },
+                        {
+                            "week": "27",
+                            "from": "2026-08-02",
+                            "to": "2026-08-08",
+                            "event": "Semester Break",
+                            "type": "break",
+                            "holidays": [
+                                "05 Aug: July Mass Uprising Day"
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "name": "Summer 2026",
+                    "rows": [
+                        {
+                            "week": "1",
+                            "from": "2026-08-09",
+                            "to": "2026-08-15",
+                            "event": "9 Aug: Class Starts Summer 2026 · Course Registration (Class Week 1)",
+                            "type": "start",
+                            "holidays": [
+                                "12 Aug: Akheri Chahar Shomba*"
+                            ]
+                        },
+                        {
+                            "week": "2",
+                            "from": "2026-08-16",
+                            "to": "2026-08-22",
+                            "event": "Class Week 2",
+                            "type": "class",
+                            "holidays": []
+                        },
+                        {
+                            "week": "3",
+                            "from": "2026-08-23",
+                            "to": "2026-08-29",
+                            "event": "Class Week 3",
+                            "type": "class",
+                            "holidays": [
+                                "26 Aug: Eid-e-Milad-un-Nabi*"
+                            ]
+                        },
+                        {
+                            "week": "4",
+                            "from": "2026-08-30",
+                            "to": "2026-09-05",
+                            "event": "Class Week 4",
+                            "type": "class",
+                            "holidays": [
+                                "04 Sep: Janmashtami*"
+                            ]
+                        },
+                        {
+                            "week": "5",
+                            "from": "2026-09-06",
+                            "to": "2026-09-12",
+                            "event": "Class Week 5",
+                            "type": "class",
+                            "holidays": []
+                        },
+                        {
+                            "week": "6",
+                            "from": "2026-09-13",
+                            "to": "2026-09-19",
+                            "event": "Class Week 6",
+                            "type": "class",
+                            "holidays": []
+                        },
+                        {
+                            "week": "7",
+                            "from": "2026-09-20",
+                            "to": "2026-09-26",
+                            "event": "Class Week 7 (Class End)",
+                            "type": "class",
+                            "holidays": [
+                                "24 Sep: Fateha-e-Yajdaham*"
+                            ]
+                        },
+                        {
+                            "week": "8",
+                            "from": "2026-09-27",
+                            "to": "2026-10-03",
+                            "event": "Mid Term Exam",
+                            "type": "midterm",
+                            "holidays": []
+                        },
+                        {
+                            "week": "9",
+                            "from": "2026-10-04",
+                            "to": "2026-10-10",
+                            "event": "Mid Vacation",
+                            "type": "break",
+                            "holidays": []
+                        },
+                        {
+                            "week": "10",
+                            "from": "2026-10-11",
+                            "to": "2026-10-17",
+                            "event": "Class Week 8 (Class Resume)",
+                            "type": "class",
+                            "holidays": []
+                        },
+                        {
+                            "week": "11",
+                            "from": "2026-10-18",
+                            "to": "2026-10-24",
+                            "event": "Class Week 9",
+                            "type": "class",
+                            "holidays": [
+                                "20–21 Oct: Durga Puja*"
+                            ]
+                        },
+                        {
+                            "week": "12",
+                            "from": "2026-10-25",
+                            "to": "2026-10-31",
+                            "event": "Class Week 10",
+                            "type": "class",
+                            "holidays": [
+                                "Fire Safety Drill"
+                            ]
+                        },
+                        {
+                            "week": "13",
+                            "from": "2026-11-01",
+                            "to": "2026-11-07",
+                            "event": "Class Week 11",
+                            "type": "class",
+                            "holidays": [
+                                "Career Carnival"
+                            ]
+                        },
+                        {
+                            "week": "14",
+                            "from": "2026-11-08",
+                            "to": "2026-11-14",
+                            "event": "Class Week 12",
+                            "type": "class",
+                            "holidays": []
+                        },
+                        {
+                            "week": "15",
+                            "from": "2026-11-15",
+                            "to": "2026-11-21",
+                            "event": "Class Week 13",
+                            "type": "class",
+                            "holidays": []
+                        },
+                        {
+                            "week": "16",
+                            "from": "2026-11-22",
+                            "to": "2026-11-28",
+                            "event": "Class Week 14 (Class End)",
+                            "type": "class",
+                            "holidays": []
+                        },
+                        {
+                            "week": "17",
+                            "from": "2026-11-29",
+                            "to": "2026-12-05",
+                            "event": "Makeup Class",
+                            "type": "makeup",
+                            "holidays": []
+                        },
+                        {
+                            "week": "18",
+                            "from": "2026-12-06",
+                            "to": "2026-12-12",
+                            "event": "PL",
+                            "type": "pl",
+                            "holidays": []
+                        },
+                        {
+                            "week": "19",
+                            "from": "2026-12-13",
+                            "to": "2026-12-19",
+                            "event": "PL",
+                            "type": "pl",
+                            "holidays": [
+                                "16 Dec: Victory Day"
+                            ]
+                        },
+                        {
+                            "week": "20",
+                            "from": "2026-12-20",
+                            "to": "2026-12-26",
+                            "event": "Final Exam Week-1",
+                            "type": "final",
+                            "holidays": [
+                                "25 Dec: Christmas Day"
+                            ]
+                        },
+                        {
+                            "week": "21",
+                            "from": "2026-12-27",
+                            "to": "2027-01-02",
+                            "event": "Final Exam Week-2",
+                            "type": "final",
+                            "holidays": []
+                        },
+                        {
+                            "week": "22",
+                            "from": "2027-01-03",
+                            "to": "2027-01-09",
+                            "event": "Final Exam Week-3",
+                            "type": "final",
+                            "holidays": []
+                        },
+                        {
+                            "week": "23",
+                            "from": "2027-01-10",
+                            "to": "2027-01-16",
+                            "event": "Final Exam Week-4, Results Preparation",
+                            "type": "final",
+                            "holidays": [
+                                "Graduation Dinner, Industrial Attachment"
+                            ]
+                        },
+                        {
+                            "week": "24",
+                            "from": "2027-01-17",
+                            "to": "2027-01-23",
+                            "event": "Result Publication · RIB Registration · RIB Exam Preparation",
+                            "type": "result",
+                            "holidays": [
+                                "Result Publication Date: 18 Jan, 2027"
+                            ]
+                        },
+                        {
+                            "week": "25",
+                            "from": "2027-01-24",
+                            "to": "2027-01-30",
+                            "event": "RIB Exam",
+                            "type": "rib",
+                            "holidays": []
+                        },
+                        {
+                            "week": "26",
+                            "from": "2027-01-31",
+                            "to": "2027-02-06",
+                            "event": "RIB Result Publication and Semester Break",
+                            "type": "break",
+                            "holidays": []
+                        },
+                        {
+                            "week": "27",
+                            "from": "2027-02-07",
+                            "to": "2027-02-13",
+                            "event": "07 Feb: Class Starts Winter 2027",
+                            "type": "start",
+                            "holidays": []
+                        }
+                    ]
+                }
+            ],
+            "legend": [
+                {
+                    "type": "start",
+                    "label": "Classes start & registration"
+                },
+                {
+                    "type": "class",
+                    "label": "Class week"
+                },
+                {
+                    "type": "midterm",
+                    "label": "Mid term exam"
+                },
+                {
+                    "type": "final",
+                    "label": "Final exam"
+                },
+                {
+                    "type": "pl",
+                    "label": "PL (Preparatory Leave)"
+                },
+                {
+                    "type": "rib",
+                    "label": "RIB exam"
+                },
+                {
+                    "type": "result",
+                    "label": "Results"
+                },
+                {
+                    "type": "makeup",
+                    "label": "Makeup class"
+                },
+                {
+                    "type": "break",
+                    "label": "Vacation / holiday / break"
+                }
+            ],
+            "notes": [
+                "*Subject to sighting of moon.",
+                "Details of all the programs of activities will be published separately.",
+                "Make up classes on any holiday will be arranged by the respective course teachers.",
+                "All the club activities, seminars and tournaments must be completed by 12th week of the semester.",
+                "Freshers' reception should be in the 2nd week of the semester."
+            ],
+            "approved_by": "Col Chowdhury Saif Uddin Kawsar (Retd)",
+            "approved_role": "Registrar, for Vice Chancellor",
+            "approved_date": "09 Nov 2026"
         },
         "graduate_divider_label": "Graduate Programs",
         "graduate_calendar": {

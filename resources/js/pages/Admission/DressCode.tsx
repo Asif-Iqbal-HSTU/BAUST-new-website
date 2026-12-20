@@ -3,6 +3,7 @@ import { Head } from '@inertiajs/react';
 import Navbar from '@/custom_components/Navbar';
 import Footer from '@/custom_components/Footer';
 import PageHero from '@/custom_components/PageHero';
+import AdmissionDisclaimer from '@/custom_components/AdmissionDisclaimer';
 import { Shirt, Info, Download, ExternalLink, AlertCircle, CheckCircle2 } from "lucide-react";
 
 export interface DressCodeContent {
@@ -147,6 +148,7 @@ export default function DressCode({ content }: { content: DressCodeContent }) {
             </main>
 
             {/* Footer */}
+            <AdmissionDisclaimer />
             <Footer />
         </div>
     );

@@ -92,6 +92,15 @@ class DepartmentController extends Controller
                     'activities' => ['title', 'icon', 'description'],
                     'committee' => ['role', 'name', 'designation', 'image'],
                 ],
+                // committee_photo[i] uploads become committee[i].image
+                'row_images' => ['committee' => 'image'],
+                // activities_photo[i][j] uploads become activities[i].photos[j].image
+                'nested_images' => ['activities' => 'photos'],
+                // A single card sent as a JSON object, with its photo uploaded as president_photo
+                'cards' => ['president' => [
+                    'keys' => ['name', 'batch', 'department', 'current_organization', 'current_designation', 'message', 'image'],
+                    'lists' => ['former' => ['organization', 'designation']],
+                ]],
                 'rules' => [
                     'name' => 'required|string|max:255',
                     'slug' => 'nullable|string|max:100',
@@ -245,6 +254,10 @@ class DepartmentController extends Controller
             'memberOptions' => \App\Models\DepartmentMember::where('department', $dept->slug)->where('status', '!=', 'ex_faculty')
                 ->orderBy('employment_type')->orderBy('order')->get(['id', 'name', 'designation']),
             'pageTextDefaults' => (object) $dept->pageTextDefaults(),
+            // Full sub-navigation menu for the "Menu" tab. Departments with
+            // hand-built pages (CSE, EEE, ...) define theirs in resources/js/data.
+            'menuTabs' => in_array($dept->slug, self::CUSTOM_MENU_DEPARTMENTS, true)
+                ? null : app(\App\Http\Controllers\DepartmentController::class)->getTabs($dept),
             'iconOptions' => [
                 'GraduationCap', 'Users', 'Building2', 'Handshake', 'Sparkles', 'Target', 'Eye',
                 'Cpu', 'BookOpen', 'Award', 'Briefcase', 'FlaskConical', 'Globe', 'Lightbulb',
@@ -252,6 +265,41 @@ class DepartmentController extends Controller
                 'Flame', 'Wrench', 'Bot', 'TrendingUp', 'Network', 'Activity', 'Sliders'
             ],
         ]);
+    }
+
+    /**
+     * Departments whose public pages are hand-built and take their menu from
+     * resources/js/data/<slug>Data.ts instead of DepartmentController::getTabs().
+     */
+    public const CUSTOM_MENU_DEPARTMENTS = ['cse', 'ict', 'eee', 'me', 'ipe', 'ce', 'dba'];
+
+    /** Hide or unhide one item of the department's sub-navigation menu. */
+    public function updateMenuVisibility(Request $request, string $slug)
+    {
+        abort_unless(auth()->user()->canManageDepartment($slug), 403, 'Unauthorized access to this department.');
+        $dept = Department::where('slug', $slug)->firstOrFail();
+
+        $data = $request->validate([
+            'key' => ['required', 'string', 'max:255'],
+            'label' => ['required', 'string', 'max:255'],
+            'hidden' => ['required', 'boolean'],
+        ]);
+
+        // The Home link always stays, so visitors can get back to the department.
+        if ($data['key'] === "/{$dept->slug}") {
+            return back()->with('error', 'The Home menu cannot be hidden.');
+        }
+
+        $hidden = $dept->hidden_menus ?? [];
+        if ($data['hidden']) {
+            $hidden[$data['key']] = $data['label'];
+        } else {
+            unset($hidden[$data['key']]);
+        }
+        $dept->hidden_menus = $hidden ?: null;
+        $dept->save();
+
+        return back()->with('success', $data['hidden'] ? "\"{$data['label']}\" is now hidden from the menu." : "\"{$data['label']}\" is visible in the menu again.");
     }
 
     public function updateProfile(Request $request, string $slug)
@@ -280,20 +328,7 @@ class DepartmentController extends Controller
             'page_texts.*' => 'nullable|string|max:5000',
         ]);
         if (array_key_exists('page_texts', $data)) {
-            // Keep only real overrides: text left equal to the page's default
-            // isn't stored, so the default (e.g. a live lab count) keeps applying.
-            $defaults = $dept->pageTextDefaults();
-            $normalize = fn (?string $v) => trim(preg_replace('/\s+/', ' ', (string) $v));
-            // Each admin tab submits only its own texts; merge them into the rest.
-            $texts = $dept->page_texts ?? [];
-            foreach (array_intersect_key($data['page_texts'] ?? [], array_flip(Department::PAGE_TEXT_KEYS)) as $key => $value) {
-                if ($normalize($value) === '' || $normalize($value) === $normalize($defaults[$key] ?? null)) {
-                    unset($texts[$key]);
-                } else {
-                    $texts[$key] = $value;
-                }
-            }
-            $data['page_texts'] = $texts;
+            $data['page_texts'] = $this->mergedPageTexts($dept, $data['page_texts'] ?? []);
         }
         if ($request->hasFile('hod_photo_file')) {
             $data['hod_photo'] = '/storage/'.$request->file('hod_photo_file')->store('members', 'public');
@@ -355,6 +390,136 @@ class DepartmentController extends Controller
         return back()->with('success', 'Item updated.');
     }
 
+    /**
+     * A tab's page texts merged into the department's others. Only real overrides are
+     * kept: text left equal to the page's default isn't stored, so the default (e.g. a
+     * live lab count) keeps applying.
+     */
+    private function mergedPageTexts(Department $dept, array $submitted): array
+    {
+        $defaults = $dept->pageTextDefaults();
+        $normalize = fn (?string $v) => trim(preg_replace('/\s+/', ' ', (string) $v));
+        $texts = $dept->page_texts ?? [];
+        foreach (array_intersect_key($submitted, array_flip(Department::PAGE_TEXT_KEYS)) as $key => $value) {
+            if ($normalize($value) === '' || $normalize($value) === $normalize($defaults[$key] ?? null)) {
+                unset($texts[$key]);
+            } else {
+                $texts[$key] = $value;
+            }
+        }
+
+        return $texts;
+    }
+
+    /**
+     * The Alumni tab's single Save: page texts, the alumni association(s) (details,
+     * President, activities, committee) and the alumni list, all or nothing.
+     *
+     *   page_texts[key]           the tab's texts
+     *   associations[i][...]      the fields of the "societies" collection, plus `id` to update
+     *   alumni                    JSON list of {id?, type, name, batch, passing_year, designation,
+     *                             organization, image, is_active}; alumni_photo[i] uploads
+     */
+    public function saveAlumniTab(Request $request, string $slug)
+    {
+        abort_unless(auth()->user()->canManageDepartment($slug), 403, 'Unauthorized access to this department.');
+        $dept = Department::where('slug', $slug)->firstOrFail();
+
+        $request->validate([
+            'page_texts' => 'nullable|array',
+            'page_texts.*' => 'nullable|string|max:5000',
+            'associations' => 'nullable|array|max:5',
+            'alumni' => 'nullable|string',
+            'alumni_photo' => 'nullable|array|max:200',
+            'alumni_photo.*' => 'image|max:4096',
+        ]);
+
+        $alumniRows = null;
+        if ($request->has('alumni')) {
+            $alumniRows = json_decode((string) $request->input('alumni'), true);
+            $alumniRows = is_array($alumniRows) ? array_values($alumniRows) : [];
+            validator(['alumni' => $alumniRows], [
+                'alumni.*.type' => 'required|string|in:job_holder,higher_study',
+                'alumni.*.name' => 'required|string|max:255',
+                'alumni.*.batch' => 'nullable|string|max:100',
+                'alumni.*.passing_year' => 'nullable|string|max:50',
+                'alumni.*.designation' => 'nullable|string|max:255',
+                'alumni.*.organization' => 'nullable|string|max:255',
+                'alumni.*.image' => 'nullable|string|max:500',
+            ], [], collect($alumniRows)->keys()->flatMap(fn ($i) => [
+                "alumni.{$i}.name" => 'name of alumnus '.($i + 1),
+                "alumni.{$i}.type" => 'type of alumnus '.($i + 1),
+            ])->all())->validate();
+        }
+
+        \DB::transaction(function () use ($request, $dept, $alumniRows) {
+            if ($request->has('page_texts')) {
+                $dept->update(['page_texts' => $this->mergedPageTexts($dept, (array) $request->input('page_texts', []))]);
+            }
+
+            $config = $this->configFor('societies');
+            foreach ((array) $request->input('associations', []) as $i => $fields) {
+                $fields = (array) $fields;
+                $sub = Request::create('/', 'POST', $fields, [], (array) $request->file("associations.{$i}", []));
+                try {
+                    $data = $this->validated($sub, $config);
+                } catch (\Illuminate\Validation\ValidationException $e) {
+                    throw \Illuminate\Validation\ValidationException::withMessages(
+                        collect($e->errors())->mapWithKeys(fn ($messages, $key) => ["associations.{$i}.{$key}" => $messages])->all()
+                    );
+                }
+                $data['type'] = 'alumni';
+                $existing = empty($fields['id']) ? null
+                    : DepartmentSociety::where('department_id', $dept->id)->where('type', 'alumni')->findOrFail((int) $fields['id']);
+                $this->applyFile($sub, $config, $data, $existing);
+                if (empty($data['slug']) && ! empty($data['name'])) {
+                    $data['slug'] = Str::slug($data['name']);
+                }
+                if ($existing) {
+                    $existing->update($data);
+                } else {
+                    $data['department_id'] = $dept->id;
+                    $data['order'] = (int) DepartmentSociety::where('department_id', $dept->id)->max('order') + 1;
+                    DepartmentSociety::create($data);
+                }
+            }
+
+            if ($alumniRows !== null) {
+                $existing = \App\Models\DepartmentAlumnus::where('department_id', $dept->id)->get()->keyBy('id');
+                $kept = [];
+                foreach ($alumniRows as $i => $row) {
+                    $clean = fn ($key) => ($value = trim((string) ($row[$key] ?? ''))) === '' ? null : $value;
+                    $data = [
+                        'type' => $row['type'],
+                        'name' => trim((string) $row['name']),
+                        'batch' => $clean('batch'),
+                        'passing_year' => $clean('passing_year'),
+                        'designation' => $clean('designation'),
+                        'organization' => $clean('organization'),
+                        'image' => $clean('image'),
+                        'is_active' => filter_var($row['is_active'] ?? true, FILTER_VALIDATE_BOOLEAN),
+                        'order' => $i + 1,
+                    ];
+                    if ($request->hasFile("alumni_photo.{$i}")) {
+                        $data['image'] = \App\Support\NoticeImage::store($request->file("alumni_photo.{$i}"), 'departments/alumni')['path'];
+                    }
+                    $item = $existing->get((int) ($row['id'] ?? 0));
+                    if ($item) {
+                        $item->update($data);
+                        $kept[] = $item->id;
+                    } else {
+                        $kept[] = \App\Models\DepartmentAlumnus::create($data + ['department_id' => $dept->id])->id;
+                    }
+                }
+                \App\Models\DepartmentAlumnus::where('department_id', $dept->id)->whereNotIn('id', $kept)->get()->each->delete();
+            }
+        });
+
+        return $request->wantsJson()
+            ? response()->json(['ok' => true, 'message' => 'Alumni page saved.'])
+            : back()->with('success', 'Alumni page saved.');
+    }
+
     /** Save a drag-and-drop order: `ordered_ids` (this department's items) become order 1..n. */
     public function reorderItems(Request $request, string $slug, string $type)
     {
@@ -410,7 +575,29 @@ class DepartmentController extends Controller
         if (! empty($config['toggle'])) {
             $rules['is_active'] = 'nullable|boolean';
         }
+        foreach (array_keys($config['row_images'] ?? []) as $field) {
+            $rules[$field.'_photo'] = 'nullable|array|max:100';
+            $rules[$field.'_photo.*'] = 'image|max:4096';
+        }
+        foreach (array_keys($config['nested_images'] ?? []) as $field) {
+            $rules[$field.'_photo'] = 'nullable|array|max:100';
+            $rules[$field.'_photo.*'] = 'array|max:50';
+            $rules[$field.'_photo.*.*'] = 'image|max:8192';
+        }
+        foreach (array_keys($config['cards'] ?? []) as $field) {
+            $rules[$field] = 'nullable|string|max:5000';
+            $rules[$field.'_photo'] = 'nullable|image|max:4096';
+        }
         $v = $request->validate($rules);
+        foreach (array_keys($config['row_images'] ?? []) as $field) {
+            unset($v[$field.'_photo']);
+        }
+        foreach (array_keys($config['cards'] ?? []) as $field) {
+            unset($v[$field.'_photo']);
+        }
+        foreach (array_keys($config['nested_images'] ?? []) as $field) {
+            unset($v[$field.'_photo']);
+        }
         unset($v[($config['image'] ?? '').'_file']);
         unset($v[($config['file'] ?? '').'_file']);
         foreach ($config['uploads'] ?? [] as $field) {
@@ -438,6 +625,76 @@ class DepartmentController extends Controller
                     $lines = array_values(array_filter(array_map('trim', explode("\n", $raw))));
                     $columns = $config['columns'][$jsonField] ?? null;
                     $v[$jsonField] = array_map(fn ($line) => $this->parseLine($line, $columns), $lines);
+                }
+            }
+        }
+
+        // Photos inside each row of a list (an activity's event photos): the upload
+        // activities_photo[i][j] becomes activities[i].photos[j].image. Photos left without an
+        // image (nothing uploaded, nothing stored) are dropped.
+        foreach ($config['nested_images'] ?? [] as $field => $listKey) {
+            if (! isset($v[$field]) || ! is_array($v[$field])) {
+                continue;
+            }
+            foreach ($request->file($field.'_photo', []) as $i => $uploads) {
+                foreach ((array) $uploads as $j => $upload) {
+                    if (isset($v[$field][$i][$listKey][$j]) && is_array($v[$field][$i][$listKey][$j])) {
+                        $v[$field][$i][$listKey][$j]['image'] = \App\Support\NoticeImage::store($upload, 'departments/activities')['path'];
+                    }
+                }
+            }
+            foreach ($v[$field] as $i => $row) {
+                if (is_array($row) && isset($row[$listKey]) && is_array($row[$listKey])) {
+                    $v[$field][$i][$listKey] = array_values(array_filter($row[$listKey], fn ($photo) => is_array($photo) && ! empty($photo['image'])));
+                }
+            }
+        }
+
+        // A card ({name, designation, ...} as JSON) with its own photo upload. Left alone when the
+        // form doesn't send it; an empty card clears it.
+        foreach ($config['cards'] ?? [] as $field => $shape) {
+            if (! $request->has($field)) {
+                unset($v[$field]);
+                continue;
+            }
+            $sent = json_decode((string) $request->input($field), true);
+            $sent = is_array($sent) ? $sent : [];
+            // Cards saved before "current/former" existed had one `designation`.
+            if (! empty($sent['designation']) && empty($sent['current_designation'])) {
+                $sent['current_designation'] = $sent['designation'];
+            }
+            $card = [];
+            foreach ($shape['keys'] as $key) {
+                $value = trim((string) (is_scalar($sent[$key] ?? null) ? $sent[$key] : ''));
+                $card[$key] = $value === '' ? null : $value;
+            }
+            foreach ($shape['lists'] ?? [] as $listKey => $columns) {
+                $rows = [];
+                foreach ((array) ($sent[$listKey] ?? []) as $sentRow) {
+                    $row = [];
+                    foreach ($columns as $column) {
+                        $value = is_array($sentRow) ? trim((string) ($sentRow[$column] ?? '')) : '';
+                        $row[$column] = $value === '' ? null : $value;
+                    }
+                    if (array_filter($row)) {
+                        $rows[] = $row;
+                    }
+                }
+                $card[$listKey] = $rows;
+            }
+            if ($request->hasFile($field.'_photo')) {
+                $card['image'] = \App\Support\NoticeImage::store($request->file($field.'_photo'), 'departments/committee')['path'];
+            }
+            // The department line is pre-filled, so on its own it doesn't make a card.
+            $filled = array_filter(\Illuminate\Support\Arr::except($card, ['department']), fn ($x) => is_array($x) ? $x !== [] : $x !== null);
+            $v[$field] = $filled ? $card : null;
+        }
+
+        // A photo uploaded for row i of a list (committee_photo[i]) becomes that row's image.
+        foreach ($config['row_images'] ?? [] as $field => $imageKey) {
+            foreach ($request->file($field.'_photo', []) as $i => $upload) {
+                if (isset($v[$field][$i]) && is_array($v[$field][$i])) {
+                    $v[$field][$i][$imageKey] = \App\Support\NoticeImage::store($upload, 'departments/committee')['path'];
                 }
             }
         }

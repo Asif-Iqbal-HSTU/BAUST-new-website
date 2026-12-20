@@ -1,5 +1,8 @@
 import React, { useState } from 'react';
-import { Head } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
+import OfficePersonCard, { type OfficeMember } from '@/custom_components/OfficePersonCard';
+import { getProfileSlug } from '@/custom_components/ProfileModal';
+import { linkify } from '@/lib/linkify';
 import Navbar from '@/custom_components/Navbar';
 import Footer from '@/custom_components/Footer';
 import PageHero from '@/custom_components/PageHero';
@@ -29,6 +32,17 @@ import {
     MapPin,
     Calendar,
     ChevronRight,
+    Users,
+    MousePointerClick,
+    ClipboardList,
+    Send,
+    MailCheck,
+    Link2,
+    Camera,
+    IdCard,
+    Loader,
+    BadgeCheck,
+    type LucideIcon,
 } from 'lucide-react';
 
 interface Stat {
@@ -60,9 +74,20 @@ interface WeeklyDay {
     closed: boolean;
 }
 
+interface FlowchartStep {
+    label: string;
+    link?: string;
+}
+
+interface FlowchartPhase {
+    title: string;
+    steps: (FlowchartStep | string)[];
+}
+
 interface MembershipStep {
     title: string;
     description: string;
+    details?: string[];
 }
 
 interface GalleryPhoto {
@@ -118,6 +143,10 @@ export interface LibraryContent {
         heading: string;
         description: string;
         steps: MembershipStep[];
+        note_title?: string;
+        note_text?: string;
+        flowchart_label?: string;
+        flowchart_phases?: FlowchartPhase[];
         account_title: string;
         account_text: string;
         account_button_label: string;
@@ -134,6 +163,8 @@ export interface LibraryContent {
         badge: string;
         heading: string;
         description: string;
+        ugc_ebooks_title?: string;
+        ugc_ebooks?: EResource[];
         wiley_title: string;
         wiley_text: string;
         wiley_catalogue_label: string;
@@ -178,6 +209,97 @@ export interface LibraryContent {
     };
 }
 
+/** Pick an icon for a flowchart step from its wording (admins only edit the text). */
+function flowIcon(label: string): LucideIcon {
+    const l = label.toLowerCase();
+    if (/complete|done|approved/.test(l)) return BadgeCheck;
+    if (/process/.test(l)) return Loader;
+    if (/name|department|\bid\b/.test(l)) return IdCard;
+    if (/photo/.test(l)) return Camera;
+    if (/link|verif/.test(l)) return Link2;
+    if (/email|mail/.test(l)) return MailCheck;
+    if (/submit|send/.test(l)) return Send;
+    if (/form|fill/.test(l)) return ClipboardList;
+    if (/click|register/.test(l)) return MousePointerClick;
+    if (/website|visit|web/.test(l)) return Globe;
+    return CheckCircle2;
+}
+
+/** The membership procedure as a vertical, phase-grouped flow. */
+function MembershipFlowchart({ title, phases }: { title?: string; phases: FlowchartPhase[] }) {
+    // Steps are {label, link}; plain strings (older saved content) still work.
+    const visible = phases
+        .map((p) => ({ ...p, steps: p.steps.map((st) => (typeof st === 'string' ? { label: st } : st)).filter((st) => st.label) }))
+        .filter((p) => p.steps.length > 0);
+    const total = visible.reduce((n, p) => n + p.steps.length, 0);
+    let index = 0;
+
+    return (
+        <figure className="relative overflow-hidden rounded-[2.5rem] bg-gradient-to-br from-emerald-950 via-[#0f5132] to-emerald-900 p-6 sm:p-8 text-white shadow-xl">
+            <div className="absolute -top-24 -right-24 w-64 h-64 rounded-full bg-emerald-400/20 blur-3xl pointer-events-none" />
+            <div className="absolute -bottom-24 -left-16 w-56 h-56 rounded-full bg-teal-300/10 blur-3xl pointer-events-none" />
+
+            {title && (
+                <figcaption className="relative mb-6 flex items-center justify-between gap-3">
+                    <span className="text-[11px] font-black uppercase tracking-[0.15em] leading-relaxed text-emerald-300">{title}</span>
+                    <span className="flex-shrink-0 whitespace-nowrap rounded-full bg-white/10 border border-white/15 px-2.5 py-0.5 text-[11px] font-bold text-emerald-100">{total} steps</span>
+                </figcaption>
+            )}
+
+            <ol className="relative space-y-5">
+                {visible.map((phase, p) => (
+                    <li key={p}>
+                        <div className="mb-2.5 flex items-center gap-2">
+                            <span className="flex h-5 w-5 items-center justify-center rounded-md bg-emerald-400 text-[10px] font-black text-emerald-950">{p + 1}</span>
+                            <span className="text-xs font-bold uppercase tracking-wider text-emerald-200">{phase.title}</span>
+                        </div>
+                        <ol className="space-y-2">
+                            {phase.steps.map((step) => {
+                                index += 1;
+                                const n = index;
+                                const last = n === total;
+                                const Icon = flowIcon(step.label);
+                                return (
+                                    <li key={n} className="relative flex items-center gap-3 pl-1">
+                                        {/* connector to the next step */}
+                                        {!last && <span className="absolute left-[1.3rem] top-9 h-[calc(100%-1.25rem)] w-px bg-gradient-to-b from-emerald-300/60 to-emerald-300/10" aria-hidden />}
+                                        <span
+                                            className={`relative z-10 flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-xl ${
+                                                last ? 'bg-emerald-400 text-emerald-950 shadow-lg shadow-emerald-400/40' : 'bg-white/10 text-emerald-200 ring-1 ring-white/20'
+                                            }`}
+                                        >
+                                            <Icon size={17} />
+                                        </span>
+                                        <span
+                                            className={`flex-grow rounded-xl px-3.5 py-2 text-[13.5px] font-semibold leading-snug ${
+                                                last ? 'bg-emerald-400/15 text-white ring-1 ring-emerald-300/50' : 'bg-white/[0.06] text-emerald-50 ring-1 ring-white/10'
+                                            }`}
+                                        >
+                                            {step.label}
+                                            {step.link && (
+                                                <a
+                                                    href={step.link}
+                                                    target="_blank"
+                                                    rel="noopener noreferrer"
+                                                    className="mt-1 flex w-fit items-center gap-1 text-[12px] font-bold text-emerald-300 underline decoration-emerald-300/40 underline-offset-2 hover:text-white"
+                                                >
+                                                    {step.link.replace(/^https?:\/\//, '').replace(/\/$/, '')}
+                                                    <ArrowUpRight size={13} />
+                                                </a>
+                                            )}
+                                        </span>
+                                        <span className="w-5 flex-shrink-0 text-right text-[10px] font-bold tabular-nums text-emerald-300/70">{String(n).padStart(2, '0')}</span>
+                                    </li>
+                                );
+                            })}
+                        </ol>
+                    </li>
+                ))}
+            </ol>
+        </figure>
+    );
+}
+
 /** Swap a broken image for its configured placeholder (once, to avoid loops). */
 function imageFallback(fallback: string) {
     return (e: React.SyntheticEvent<HTMLImageElement>) => {
@@ -185,7 +307,9 @@ function imageFallback(fallback: string) {
     };
 }
 
-export default function LibraryRedesign({ content }: { content: LibraryContent }) {
+const LIBRARIAN_OFFICE_URL = '/administration/offices/librarian';
+
+export default function LibraryRedesign({ content, officials = [] }: { content: LibraryContent; officials?: OfficeMember[] }) {
     const [activeTab, setActiveTab] = useState<'overview' | 'membership' | 'resources' | 'collections' | 'gallery'>('overview');
     const { overview, opening_hours: hours, membership, policies, e_resources: eres, collections, gallery, contacts } = content;
 
@@ -196,6 +320,11 @@ export default function LibraryRedesign({ content }: { content: LibraryContent }
         { id: 'collections', name: content.tab_labels.collections, icon: Library },
         { id: 'gallery', name: content.tab_labels.gallery, icon: PhoneCall },
     ] as const;
+
+    // Head of the office (tier 1) leads; everyone else follows in the office's own order.
+    const officialHead = officials.find((m) => m.tier === 1);
+    const officialStaff = officials.filter((m) => m !== officialHead);
+    const openProfile = (m: OfficeMember) => router.visit(`${LIBRARIAN_OFFICE_URL}?profile=${getProfileSlug(m.name)}`);
 
     const getDeptIcon = (code: string) => {
         switch (code.toUpperCase()) {
@@ -405,6 +534,49 @@ export default function LibraryRedesign({ content }: { content: LibraryContent }
                             </div>
                         </div>
 
+
+                        {/* Library Officials (staff of the Office of the Librarian) */}
+                        {officials.length > 0 && (
+                            <div className="space-y-10">
+                                <div className="text-center max-w-xl mx-auto space-y-3">
+                                    <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold uppercase tracking-wider">
+                                        <Users size={12} />
+                                        Our Team
+                                    </span>
+                                    <h3 className="text-3xl font-bold text-gray-900">Library Officials</h3>
+                                    <p className="text-gray-500 text-sm">
+                                        The people of the Office of the Librarian who run the Central Library and help you find what you need.
+                                    </p>
+                                </div>
+
+                                {officialHead && (
+                                    <div className="max-w-xs mx-auto">
+                                        <OfficePersonCard member={officialHead} featured onClick={() => openProfile(officialHead)} />
+                                    </div>
+                                )}
+
+                                {officialStaff.length > 0 && (
+                                    <div className="flex flex-wrap justify-center gap-6">
+                                        {officialStaff.map((m) => (
+                                            <div key={m.id} className="w-full sm:w-[calc(50%-0.75rem)] lg:w-[calc(33.333%-1rem)] xl:w-[calc(20%-1.2rem)]">
+                                                <OfficePersonCard member={m} onClick={() => openProfile(m)} />
+                                            </div>
+                                        ))}
+                                    </div>
+                                )}
+
+                                <div className="text-center">
+                                    <Link
+                                        href={LIBRARIAN_OFFICE_URL}
+                                        className="inline-flex items-center gap-1.5 text-sm font-bold text-[#0f5132] hover:text-emerald-700 transition-colors"
+                                    >
+                                        View the Office of the Librarian
+                                        <ChevronRight size={16} />
+                                    </Link>
+                                </div>
+                            </div>
+                        )}
+
                     </div>
                 )}
 
@@ -413,8 +585,8 @@ export default function LibraryRedesign({ content }: { content: LibraryContent }
                     <div className="space-y-16 animate-[fadeIn_0.5s_ease-out]">
 
                         {/* Membership Procedure */}
-                        <div className="bg-white rounded-[3rem] border border-emerald-100 p-10 md:p-16 shadow-sm flex flex-col lg:flex-row gap-12 items-center">
-                            <div className="w-full lg:w-1/2 space-y-6">
+                        <div className="bg-white rounded-[3rem] border border-emerald-100 p-6 sm:p-10 md:p-16 shadow-sm flex flex-col lg:flex-row gap-12 items-start">
+                            <div className="w-full lg:w-3/5 space-y-6">
                                 <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold uppercase tracking-wider">
                                     <UserCheck size={12} />
                                     {membership.badge}
@@ -432,33 +604,63 @@ export default function LibraryRedesign({ content }: { content: LibraryContent }
                                             <div className="w-10 h-10 rounded-xl bg-emerald-50 flex items-center justify-center font-bold text-emerald-800 flex-shrink-0">{i + 1}</div>
                                             <div>
                                                 <h4 className="font-bold text-gray-900">{step.title}</h4>
-                                                <p className="text-sm text-gray-600">{step.description}</p>
+                                                <p className="text-sm text-gray-600">{linkify(step.description)}</p>
+                                                {step.details && step.details.filter(Boolean).length > 0 && (
+                                                    <ul className="mt-2 space-y-1">
+                                                        {step.details.filter(Boolean).map((detail, j) => (
+                                                            <li key={j} className="flex items-start gap-2 text-sm text-gray-600">
+                                                                <CheckCircle2 size={14} className="text-emerald-600 mt-0.5 flex-shrink-0" />
+                                                                <span>{linkify(detail)}</span>
+                                                            </li>
+                                                        ))}
+                                                    </ul>
+                                                )}
                                             </div>
                                         </div>
                                     ))}
                                 </div>
-                            </div>
 
-                            <div className="w-full lg:w-1/2 bg-emerald-50 rounded-[2.5rem] p-10 border border-emerald-100 flex flex-col justify-center text-center space-y-6">
-                                <Award className="w-16 h-16 text-emerald-800 mx-auto" />
-                                <h3 className="text-2xl font-bold text-emerald-950">{membership.account_title}</h3>
-                                <p className="text-sm text-gray-700 leading-relaxed max-w-sm mx-auto">
-                                    {membership.account_text}
-                                </p>
-                                {membership.account_link && (
-                                    <div className="pt-2">
-                                        <a
-                                            href={membership.account_link}
-                                            target="_blank"
-                                            rel="noopener noreferrer"
-                                            className="inline-flex items-center gap-2 bg-[#0f5132] hover:bg-[#0a3622] text-white px-6 py-3 rounded-xl font-bold transition-all duration-300 text-sm"
-                                        >
-                                            <span>{membership.account_button_label}</span>
-                                            <ExternalLink size={14} />
-                                        </a>
+                                {membership.note_text && (
+                                    <div className="flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+                                        <ShieldAlert size={18} className="text-amber-600 mt-0.5 flex-shrink-0" />
+                                        <p className="leading-relaxed">
+                                            {membership.note_title && <strong className="font-bold">{membership.note_title}: </strong>}
+                                            {linkify(membership.note_text)}
+                                        </p>
                                     </div>
                                 )}
                             </div>
+
+                            {/* The same procedure as a flowchart */}
+                            {membership.flowchart_phases && membership.flowchart_phases.length > 0 && (
+                                <div className="w-full lg:w-2/5 lg:sticky lg:top-24">
+                                    <MembershipFlowchart title={membership.flowchart_label} phases={membership.flowchart_phases} />
+                                </div>
+                            )}
+                        </div>
+
+                        {/* Library Database Account */}
+                        <div className="bg-emerald-50 rounded-[2.5rem] border border-emerald-100 p-8 md:p-10 flex flex-col md:flex-row items-center gap-6 md:gap-8 text-center md:text-left">
+                            <div className="w-16 h-16 rounded-2xl bg-white flex items-center justify-center text-emerald-800 shadow-sm flex-shrink-0">
+                                <Award className="w-9 h-9" />
+                            </div>
+                            <div className="flex-grow space-y-2">
+                                <h3 className="text-2xl font-bold text-emerald-950">{membership.account_title}</h3>
+                                <p className="text-sm text-gray-700 leading-relaxed max-w-2xl">
+                                    {membership.account_text}
+                                </p>
+                            </div>
+                            {membership.account_link && (
+                                <a
+                                    href={membership.account_link}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="inline-flex items-center gap-2 bg-[#0f5132] hover:bg-[#0a3622] text-white px-6 py-3 rounded-xl font-bold transition-all duration-300 text-sm flex-shrink-0"
+                                >
+                                    <span>{membership.account_button_label}</span>
+                                    <ExternalLink size={14} />
+                                </a>
+                            )}
                         </div>
 
                         {/* Rules and Policies */}
@@ -513,6 +715,41 @@ export default function LibraryRedesign({ content }: { content: LibraryContent }
                                 <p className="text-gray-600 text-base leading-relaxed text-justify">
                                     {eres.description}
                                 </p>
+
+                                {(eres.ugc_ebooks?.length ?? 0) > 0 && (
+                                    <div className="bg-emerald-50 rounded-2xl p-6 border border-emerald-100/80 space-y-3">
+                                        <h4 className="font-bold text-emerald-950 flex items-center gap-2">
+                                            <CheckCircle2 size={18} className="text-emerald-700" />
+                                            {eres.ugc_ebooks_title}
+                                        </h4>
+                                        <ol className="space-y-2">
+                                            {eres.ugc_ebooks!.map((book, index) => (
+                                                <li key={index} className="flex items-center gap-2 text-[13.5px] text-gray-700">
+                                                    <span className="w-6 h-6 shrink-0 rounded-full bg-white border border-emerald-200 text-emerald-800 text-xs font-bold flex items-center justify-center">
+                                                        {index + 1}
+                                                    </span>
+                                                    {book.url ? (
+                                                        <a
+                                                            href={book.url}
+                                                            target="_blank"
+                                                            rel="noopener noreferrer"
+                                                            className="inline-flex items-center gap-1 font-semibold text-emerald-800 hover:text-emerald-950 hover:underline"
+                                                        >
+                                                            <span>{book.name}</span>
+                                                            <ChevronRight size={14} />
+                                                        </a>
+                                                    ) : (
+                                                        <span className="font-semibold text-gray-800">{book.name}</span>
+                                                    )}
+                                                </li>
+                                            ))}
+                                        </ol>
+                                        {/* Every title from these publishers, searchable */}
+                                        <a href="/facilities/library/e-books" className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-bold text-white hover:bg-emerald-800">
+                                            Search the e-book catalogue <ChevronRight size={16} />
+                                        </a>
+                                    </div>
+                                )}
 
                                 <div className="bg-emerald-50 rounded-2xl p-6 border border-emerald-100/80 space-y-3">
                                     <h4 className="font-bold text-emerald-950 flex items-center gap-2">

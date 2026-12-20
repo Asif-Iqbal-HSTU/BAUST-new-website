@@ -2,10 +2,80 @@ import React, { useState } from 'react';
 import {
     HeartHandshake, ShieldCheck, Lock, Send, CheckCircle2,
     Calendar, Clock, User, Mail, Phone, MessageSquare,
-    AlertCircle, Sparkles, KeyRound, Building2, Check
+    AlertCircle, Sparkles, KeyRound, Building2, Check, GraduationCap, ArrowUpRight
 } from 'lucide-react';
 
-export default function PsychologicalCounselingSection() {
+/** The university psychologist (from her Admission Office staff record). */
+export interface Psychologist {
+    name: string;
+    designation: string | null;
+    photo: string | null;
+    phone: string | null;
+    email: string | null;
+    education?: string[] | null;
+}
+
+const PSYCHOLOGIST_PROFILE_URL = '/administration/offices/admission-office?profile=sabrina-sultana-sinthi';
+
+function PsychologistCard({ person }: { person: Psychologist }) {
+    const avatar = `https://ui-avatars.com/api/?name=${encodeURIComponent(person.name)}&background=059669&color=fff&size=240&font-size=0.33`;
+    // "01769662725 (Official), 01640188239 (Personal)" -> tap-to-call entries
+    const phones = (person.phone ?? '').split(',').map((p) => p.trim()).filter(Boolean);
+
+    return (
+        <div className="bg-white rounded-3xl border border-emerald-100 shadow-xl overflow-hidden">
+            <div className="h-1.5 bg-gradient-to-r from-emerald-400 to-green-500" />
+            <div className="p-6 sm:p-8 flex flex-col sm:flex-row gap-6 sm:gap-8 items-center sm:items-start">
+                <img
+                    src={person.photo || avatar}
+                    alt={person.name}
+                    className="w-40 h-48 sm:w-44 sm:h-56 rounded-2xl object-cover object-top shadow-md border border-gray-100 bg-gray-50 flex-shrink-0"
+                    loading="lazy"
+                    onError={(e) => { e.currentTarget.src = avatar; }}
+                />
+                <div className="flex-1 min-w-0 text-center sm:text-left">
+                    <p className="text-[11px] font-bold uppercase tracking-widest text-emerald-600">Meet Our Psychologist</p>
+                    <h3 className="mt-1 text-xl sm:text-2xl font-bold text-gray-900 leading-tight">{person.name}</h3>
+                    {person.designation && (
+                        <p className="mt-1 text-sm font-semibold text-emerald-700">{person.designation}</p>
+                    )}
+                    <p className="mt-0.5 text-xs text-gray-500">Counselling & Academic Support Section, Admission Office</p>
+
+                    {person.education && person.education.length > 0 && (
+                        <ul className="mt-4 space-y-1.5 inline-block text-left">
+                            {person.education.map((e) => (
+                                <li key={e} className="flex items-start gap-2 text-sm text-gray-700">
+                                    <GraduationCap className="w-4 h-4 mt-0.5 text-emerald-600 flex-shrink-0" /> {e}
+                                </li>
+                            ))}
+                        </ul>
+                    )}
+
+                    <div className="mt-5 flex flex-wrap justify-center sm:justify-start gap-2.5">
+                        {phones.map((p) => {
+                            const digits = p.replace(/\(.*?\)/g, '').replace(/[^\d+]/g, '');
+                            return (
+                                <a key={p} href={`tel:${digits}`} className="inline-flex items-center gap-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-semibold px-3.5 py-2 rounded-full border border-emerald-100 transition-colors">
+                                    <Phone className="w-3.5 h-3.5" /> {p}
+                                </a>
+                            );
+                        })}
+                        {person.email && (
+                            <a href={`mailto:${person.email}`} className="inline-flex items-center gap-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-semibold px-3.5 py-2 rounded-full border border-emerald-100 transition-colors break-all">
+                                <Mail className="w-3.5 h-3.5 flex-shrink-0" /> {person.email}
+                            </a>
+                        )}
+                        <a href={PSYCHOLOGIST_PROFILE_URL} className="inline-flex items-center gap-1.5 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold px-3.5 py-2 rounded-full transition-colors">
+                            View full profile <ArrowUpRight className="w-3.5 h-3.5" />
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    );
+}
+
+export default function PsychologicalCounselingSection({ psychologist = null }: { psychologist?: Psychologist | null }) {
     const [formData, setFormData] = useState({
         student_name: '',
         student_id: '',
@@ -163,6 +233,9 @@ export default function PsychologicalCounselingSection() {
                     </div>
                 </div>
             </div>
+
+            {/* University Psychologist */}
+            {psychologist && <PsychologistCard person={psychologist} />}
 
             {/* Confidential Booking Card & Form */}
             <div className="bg-gradient-to-br from-white via-emerald-50/20 to-white rounded-3xl border border-emerald-100 shadow-xl p-6 sm:p-10 relative overflow-hidden">

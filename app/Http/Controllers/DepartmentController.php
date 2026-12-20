@@ -193,7 +193,7 @@ class DepartmentController extends Controller
             ->firstOrFail();
 
         return $this->page('EventDetail', $this->department($dept), [
-            'event' => $event,
+            'event' => $event->loadMissing('files'),
             'relatedEvents' => Notice::active()
                 ->forDepartment($dept)
                 ->where('id', '!=', $event->id)

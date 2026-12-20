@@ -3,6 +3,7 @@ import SeoHead from '@/components/seo-head';
 import Navbar from '@/custom_components/Navbar';
 import Footer from '@/custom_components/Footer';
 import PageHero from '@/custom_components/PageHero';
+import AdmissionDisclaimer from '@/custom_components/AdmissionDisclaimer';
 import { FileText, CheckCircle2, ClipboardList, GraduationCap, Stethoscope, User, AlertCircle, ExternalLink, Download } from "lucide-react";
 
 interface HighlightedText {
@@ -300,6 +301,7 @@ export default function AdmissionRequirements({ content }: { content: AdmissionR
             </main>
 
             {/* Footer */}
+            <AdmissionDisclaimer />
             <Footer />
         </div>
     );

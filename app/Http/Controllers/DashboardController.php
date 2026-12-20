@@ -32,6 +32,7 @@ class DashboardController extends Controller
         'research_admin' => 'Research Admin',
         'admission_admin' => 'Admission Admin',
         'treasurer_admin' => 'Treasurer Office Admin',
+        'member' => 'Faculty / Staff',
     ];
 
     public function __invoke()
@@ -39,6 +40,10 @@ class DashboardController extends Controller
         $user = auth()->user();
         if ($user->isPsychologist()) {
             return redirect()->route('admin.counseling.index');
+        }
+        // Faculty / staff logins only edit their own profile.
+        if ($user->isMember()) {
+            return redirect()->route('my-profile.index');
         }
 
         $data = match (true) {
@@ -62,7 +67,9 @@ class DashboardController extends Controller
     private function superAdmin(): array
     {
         // bcrypt checks are slow on purpose: cache until any password changes.
-        $users = User::orderBy('id')->get(['id', 'email', 'role', 'password']);
+        // Admin accounts only: member logins get random passwords, and checking
+        // hundreds of bcrypt hashes would make this page very slow.
+        $users = User::where('role', '!=', User::MEMBER_ROLE)->orderBy('id')->get(['id', 'email', 'role', 'password']);
         $defaultPasswordAccounts = collect(Cache::remember(
             'dashboard.default-password-accounts.'.md5($users->pluck('password')->implode('|')),
             now()->addDay(),
@@ -92,6 +99,8 @@ class DashboardController extends Controller
                 ['label' => 'Admin accounts', 'value' => User::count(), 'href' => null],
             ],
             'actions' => [
+                ['label' => 'Department updates', 'description' => 'How often each department’s content is being updated', 'href' => '/admin/department-updates'],
+                ['label' => 'Home page events', 'description' => 'The “Important Events” slides on the home page', 'href' => '/admin/home-events'],
                 ['label' => 'Departments', 'description' => 'Edit any department or program site', 'href' => '/admin/departments'],
                 ['label' => 'Website pages', 'description' => 'Administration, Library, Research and Admission pages', 'href' => '/admin/site-pages'],
                 ['label' => "Dean's offices", 'description' => 'Faculties and their Dean\'s pages', 'href' => '/admin/faculties'],
@@ -180,6 +189,7 @@ class DashboardController extends Controller
                 ['label' => 'Media requests inbox', 'description' => 'Receive and track coverage requests', 'href' => '/admin/media-requests'],
                 ['label' => 'Add news or a notice', 'description' => 'University-wide or for a department', 'href' => '/admin/notices/create'],
                 ['label' => 'Press archive register', 'description' => 'Press releases and clippings', 'href' => '/admin/notices-archive-register'],
+                ['label' => 'Home page events', 'description' => 'The “Important Events” slides on the home page', 'href' => '/admin/home-events'],
             ],
             'attention' => $pending > 0 ? [['level' => 'warning', 'text' => "{$pending} media coverage requests are waiting to be received.", 'href' => '/admin/media-requests?status=pending']] : [],
             'recent' => $this->recentNotices(Notice::query(), 'Latest notices'),
@@ -212,6 +222,9 @@ class DashboardController extends Controller
         }
 
         $actions = [['label' => 'Website pages', 'description' => "Edit the pages under the {$label} menu", 'href' => '/admin/site-pages']];
+        if ($section === 'administration') {
+            $actions[] = ['label' => 'Department updates', 'description' => 'How often each department’s content is being updated', 'href' => '/admin/department-updates'];
+        }
         foreach ($pages->sortBy('title')->take(6) as $page) {
             $actions[] = ['label' => $page->title, 'description' => 'Edit this page', 'href' => "/admin/site-pages/{$page->key}"];
         }

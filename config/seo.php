@@ -38,6 +38,14 @@ return [
             'title' => 'Department of English, BAUST | B.A. (Hons) & MA in ELT',
             'description' => 'BAUST Department of English, Saidpur: B.A. (Hons) in English and MA in English (ELT), covering literature, linguistics and English language teaching.',
         ],
+        '/bctc' => [
+            'title' => 'BAUST Consultancy and Testing Centre (BCTC) | BAUST',
+            'description' => 'BCTC offers materials, concrete, soil, water, fuel, mechanical and electrical testing and expert consultancy for industry and government in Saidpur.',
+        ],
+        '/bctc/rates' => [
+            'title' => 'BCTC Tests & Rates | Civil, Mechanical, EEE | BAUST',
+            'description' => 'Approved BCTC rates per sample: aggregate, concrete, cement, soil and water tests (CE), material and fuel tests (ME), insulation and earth tests (EEE).',
+        ],
         '/cse/faculty' => [
             'title' => 'CSE Faculty Members | Computer Science & Engineering, BAUST',
             'description' => 'Meet the faculty of the Department of Computer Science and Engineering at BAUST, Saidpur: names, designations and the profile of every teacher.',

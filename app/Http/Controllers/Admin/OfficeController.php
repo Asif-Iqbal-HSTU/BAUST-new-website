@@ -65,6 +65,15 @@ class OfficeController extends Controller
         return back()->with('success', 'Order updated.');
     }
 
+    /** Hide a member from the public office page, or show them again; nothing is deleted. */
+    public function toggleVisibility(string $office, int $id)
+    {
+        $member = OfficeMember::where('office', $office)->findOrFail($id);
+        $member->update(['is_hidden' => ! $member->is_hidden]);
+
+        return back()->with('success', $member->is_hidden ? 'Hidden from the public page.' : 'Shown on the public page again.');
+    }
+
     public function destroyItem(string $office, int $id)
     {
         OfficeMember::where('office', $office)->findOrFail($id)->delete();
@@ -81,6 +90,7 @@ class OfficeController extends Controller
             'email' => 'nullable|string|max:500',
             'education' => 'nullable|string',
             'tier' => 'nullable|integer|min:1|max:4',
+            'section' => 'nullable|string|max:255',
             'order' => 'nullable|integer',
             'photo_file' => 'nullable|image|max:2048',
             'photo_url' => 'nullable|string|max:500',
@@ -89,6 +99,7 @@ class OfficeController extends Controller
         unset($v['photo_file'], $v['photo_url'], $v['education']);
         $v['education'] = $edu;
         $v['tier'] = $v['tier'] ?? 4;
+        $v['section'] = trim($v['section'] ?? '') ?: null;
         if (! isset($v['order'])) {
             unset($v['order']); // ordering is done by drag and drop (reorderItems)
         }

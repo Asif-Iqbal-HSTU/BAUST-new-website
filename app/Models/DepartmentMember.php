@@ -19,6 +19,8 @@ class DepartmentMember extends Model
         'phone',
         'email',
         'personal_email',
+        'google_scholar_url',
+        'researchgate_url',
         'education',
         'biography',
         'experience',
@@ -55,6 +57,15 @@ class DepartmentMember extends Model
         'teaching_assistant',
     ];
 
+    /**
+     * Research profile links: field => [label, allowed host pattern, required
+     * path+query pattern (a person's profile, not the site's home page), example].
+     */
+    public const RESEARCH_LINKS = [
+        'google_scholar_url' => ['Google Scholar', '/(^|\.)scholar\.google\.[a-z.]+$/i', '/[?&]user=[^&#]+/i', 'https://scholar.google.com/citations?user=XXXXXXXX'],
+        'researchgate_url' => ['ResearchGate', '/(^|\.)researchgate\.net$/i', '~^/(profile|scientific-contributions)/[^/?#]+~i', 'https://www.researchgate.net/profile/Your-Name'],
+    ];
+
     public static function isTeachingRank(?string $category): bool
     {
         return in_array($category, self::TEACHING_RANKS, true);
@@ -84,5 +95,11 @@ class DepartmentMember extends Model
                     $q2->where('status', 'ex_faculty')->whereNotIn('category', self::TEACHING_RANKS);
                 });
         })->where(fn ($q) => $q->whereNull('category')->orWhere('category', '!=', 'teaching_assistant'));
+    }
+
+    /** The person's website login (set by `php artisan members:send-credentials`). */
+    public function user(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(User::class);
     }
 }

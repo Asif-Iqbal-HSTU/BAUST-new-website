@@ -3,6 +3,7 @@ import { Head } from '@inertiajs/react';
 import Navbar from '@/custom_components/Navbar';
 import Footer from '@/custom_components/Footer';
 import PageHero from '@/custom_components/PageHero';
+import AdmissionDisclaimer from '@/custom_components/AdmissionDisclaimer';
 import { ArrowLeftRight, Info, Download, ExternalLink, AlertCircle, CheckCircle2 } from 'lucide-react';
 
 export interface CreditTransferPolicyContent {
@@ -97,6 +98,7 @@ export default function CreditTransferPolicy({ content }: { content: CreditTrans
                     </div>
                 </div>
             </main>
+            <AdmissionDisclaimer />
             <Footer />
         </div>
     );

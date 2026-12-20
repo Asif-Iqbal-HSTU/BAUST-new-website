@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Link } from '@inertiajs/react';
-import { ChevronDown, ChevronRight, X } from 'lucide-react';
+import { Link, usePage } from '@inertiajs/react';
+import { ChevronDown, ChevronRight, X, EyeOff, SlidersHorizontal } from 'lucide-react';
+import DeptMenuManager from '@/custom_components/DeptMenuManager';
+import { type DeptMenuState, visibleTabs } from '@/lib/deptMenu';
 
 interface TabItem {
     name: string;
@@ -14,8 +16,17 @@ interface DeptSubNavProps {
     tabs: TabItem[];
 }
 
-const DeptSubNav: React.FC<DeptSubNavProps> = ({ departmentName, activeTab, tabs }) => {
+const DeptSubNav: React.FC<DeptSubNavProps> = ({ departmentName, activeTab, tabs: allTabs }) => {
     const [openDropdown, setOpenDropdown] = useState<string | null>(null);
+    const [managing, setManaging] = useState(false);
+
+    // Menu items the department admin has hidden are left out for everyone;
+    // the admin gets a panel below the bar to hide/unhide them.
+    const deptMenu = usePage<{ deptMenu?: DeptMenuState | null }>().props.deptMenu ?? null;
+    const hidden = deptMenu?.hidden ?? {};
+    const tabs = visibleTabs(allTabs, hidden);
+    const canManage = !!deptMenu?.canManage;
+    const hiddenCount = Object.keys(hidden).length;
     const navRef = useRef<HTMLDivElement>(null);
 
     // Close dropdown on click outside
@@ -135,7 +146,44 @@ const DeptSubNav: React.FC<DeptSubNavProps> = ({ departmentName, activeTab, tabs
                             </div>
                         );
                     })}
+                    {canManage && (
+                        <button
+                            type="button"
+                            onClick={() => { setManaging((m) => !m); setOpenDropdown(null); }}
+                            aria-expanded={managing}
+                            className={`ml-auto flex-shrink-0 whitespace-nowrap my-1 inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] font-semibold border transition-colors ${
+                                managing ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-emerald-700 border-emerald-200 hover:bg-emerald-50'
+                            }`}
+                            title="Only you see this button (department admin)"
+                        >
+                            <SlidersHorizontal className="w-3.5 h-3.5" />
+                            Hide / unhide menus
+                            {hiddenCount > 0 && (
+                                <span className={`inline-flex items-center gap-0.5 rounded-full px-1.5 text-[10px] ${managing ? 'bg-white/20' : 'bg-gray-100 text-gray-600'}`}>
+                                    <EyeOff className="w-3 h-3" /> {hiddenCount}
+                                </span>
+                            )}
+                        </button>
+                    )}
                 </nav>
+
+                {/* Department admin: hide / unhide items of this menu */}
+                {canManage && managing && deptMenu && (
+                    <div className="border-t border-gray-100 bg-white px-1 sm:px-2 py-4">
+                        <div className="flex items-start justify-between gap-3 mb-2">
+                            <div>
+                                <p className="text-sm font-bold text-gray-900">Menu visibility</p>
+                                <p className="text-xs text-gray-500 mt-0.5">Hidden items disappear from this menu for all visitors. The pages themselves are not deleted, and you can unhide an item at any time.</p>
+                            </div>
+                            <button type="button" onClick={() => setManaging(false)} className="p-1 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100" aria-label="Close">
+                                <X size={16} />
+                            </button>
+                        </div>
+                        <div className="max-h-[60vh] overflow-y-auto pr-1">
+                            <DeptMenuManager slug={deptMenu.slug} tabs={allTabs} hidden={hidden} />
+                        </div>
+                    </div>
+                )}
 
                 {/* Mobile Submenu Drawer / Popover (Outside overflow-x-auto nav to prevent vertical clipping) */}
                 {openDropdown && activeTabWithChildren && (

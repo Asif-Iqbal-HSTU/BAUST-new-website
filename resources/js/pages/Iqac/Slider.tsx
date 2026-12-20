@@ -1,7 +1,8 @@
 import React from 'react';
+import { Link } from '@inertiajs/react';
 import { ChevronLeft, ChevronRight, CalendarDays, Play, Pause } from 'lucide-react';
 
-export type Slide = { img: string; title: string; date: string };
+export type Slide = { img: string; title: string; date: string | null; href?: string | null };
 
 export default function IqacSlider({ slides }: { slides: Slide[] }) {
     const n = slides.length;
@@ -18,9 +19,9 @@ export default function IqacSlider({ slides }: { slides: Slide[] }) {
     }, [playing, hovered, n]);
 
     return (
-        <section aria-roledescription="carousel" aria-label="IQAC activities and highlights">
+        <section aria-roledescription="carousel" aria-label="IQAC activities and highlights" className="h-full">
             <div
-                className="relative w-full h-[21rem] sm:h-[27rem] lg:h-[34rem] rounded-[2rem] overflow-hidden border border-white/50 shadow-[0_20px_60px_-20px_rgba(2,44,34,0.45)] group"
+                className="relative w-full h-[21rem] sm:h-[27rem] lg:h-full lg:min-h-[30rem] rounded-[2rem] overflow-hidden border border-white/50 shadow-[0_20px_60px_-20px_rgba(2,44,34,0.45)] group"
                 onMouseEnter={() => setHovered(true)}
                 onMouseLeave={() => setHovered(false)}
             >
@@ -56,16 +57,24 @@ export default function IqacSlider({ slides }: { slides: Slide[] }) {
 
                 {/* Caption */}
                 <div className="absolute inset-x-0 bottom-0 z-30 p-6 sm:p-9 lg:p-12">
-                    <div className="max-w-3xl">
-                        <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-emerald-500/90 backdrop-blur-sm text-white text-xs font-bold mb-4 shadow-lg">
-                            <CalendarDays className="w-4 h-4" />
-                            {slides[index].date}
-                        </div>
+                    <div className="max-w-3xl pr-28 sm:pr-0">
+                        {slides[index].date && (
+                            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-emerald-500/90 backdrop-blur-sm text-white text-xs font-bold mb-4 shadow-lg">
+                                <CalendarDays className="w-4 h-4" />
+                                {slides[index].date}
+                            </div>
+                        )}
                         <h3
                             key={index}
-                            className="text-white text-xl sm:text-2xl lg:text-4xl font-bold leading-tight drop-shadow-lg [animation:iqacSlideUp_0.6s_ease-out]"
+                            className="text-white text-lg sm:text-2xl lg:text-[1.7rem] font-bold leading-tight drop-shadow-lg line-clamp-3 [animation:iqacSlideUp_0.6s_ease-out]"
                         >
-                            {slides[index].title}
+                            {slides[index].href ? (
+                                <Link href={slides[index].href} className="hover:underline decoration-emerald-400 underline-offset-4">
+                                    {slides[index].title}
+                                </Link>
+                            ) : (
+                                slides[index].title
+                            )}
                         </h3>
                     </div>
                 </div>

@@ -3,6 +3,7 @@ import SeoHead from '@/components/seo-head';
 import Navbar from '@/custom_components/Navbar';
 import Footer from '@/custom_components/Footer';
 import PageHero from '@/custom_components/PageHero';
+import AdmissionDisclaimer from '@/custom_components/AdmissionDisclaimer';
 import { GraduationCap, BookOpen, Clock, Users, ExternalLink, Info, CheckCircle2 } from "lucide-react";
 
 export interface OfferedProgramsContent {
@@ -213,6 +214,7 @@ export default function OfferedPrograms({ content }: { content: OfferedProgramsC
             </main>
 
             {/* Footer */}
+            <AdmissionDisclaimer />
             <Footer />
         </div>
     );

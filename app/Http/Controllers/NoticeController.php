@@ -76,7 +76,7 @@ class NoticeController extends Controller
             ->get();
 
         return Inertia::render('Archive/NoticeDetail', [
-            'notice' => $notice->load('categories'),
+            'notice' => $notice->load(['categories', 'files']),
             'relatedNotices' => $relatedNotices,
         ]);
     }

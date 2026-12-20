@@ -52,6 +52,52 @@ class User extends Authenticatable
         ];
     }
 
+    /** A person on the website who can only edit their own profile(s). */
+    public const MEMBER_ROLE = 'member';
+
+    public function isMember(): bool
+    {
+        return $this->role === self::MEMBER_ROLE;
+    }
+
+    /** Every address that logs in to this account (all share one password). */
+    public function loginEmails(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(UserLoginEmail::class);
+    }
+
+    /** Faculty / staff profiles this person owns. */
+    public function departmentProfiles(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(DepartmentMember::class);
+    }
+
+    /** Office staff profiles this person owns. */
+    public function officeProfiles(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(OfficeMember::class);
+    }
+
+    public function hasOwnProfiles(): bool
+    {
+        return $this->departmentProfiles()->exists() || $this->officeProfiles()->exists();
+    }
+
+    /**
+     * The account an address logs in to: the account's own email, or any of
+     * the extra addresses of a person with several emails.
+     */
+    public static function findByLoginEmail(?string $email): ?self
+    {
+        $email = UserLoginEmail::normalize($email);
+        if ($email === '') {
+            return null;
+        }
+
+        return self::whereRaw('LOWER(email) = ?', [$email])->first()
+            ?? UserLoginEmail::where('email', $email)->first()?->user;
+    }
+
     public function isSuperAdmin(): bool
     {
         return $this->role === 'super_admin';

@@ -39,6 +39,7 @@ const mainNavItems = [
                     { name: "Pro-VC’s Office", href: "/administration/offices/pro-vc" },
                     { name: "Office of the Treasurer", href: "/administration/offices/treasurer" },
                     { name: "Office of the Registrar", href: "/administration/offices/registrar" },
+                    { name: "HR Office", href: "/administration/offices/hr-office" },
                     { name: "Controller of Examination", href: "/administration/offices/controller-of-examination" },
                     { name: "ICT Wing & Archive", href: "/administration/offices/ict-wing-archive" },
                     { name: "Deans of Faculties", href: "/administration/offices/deans-of-faculties" },
@@ -170,7 +171,7 @@ const utilityNavItems = [
     { name: "Library", href: "/facilities/library" },
     { name: "Journal", href: "https://journal.baust.edu.bd" },
     { name: "PRO", href: "/public-relations" },
-    { name: "Consultancy & Testing", href: "/consultancy" },
+    { name: "Consultancy & Testing", href: "/bctc" },
     {
         name: "Management Systems",
         children: [

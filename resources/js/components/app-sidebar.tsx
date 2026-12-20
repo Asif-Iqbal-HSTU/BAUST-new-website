@@ -13,7 +13,7 @@ import {
 import { dashboard } from '@/routes';
 import { type NavItem, type SharedData } from '@/types';
 import { Link, usePage } from '@inertiajs/react';
-import { BookOpen, Folder, LayoutGrid, ShieldCheck, GraduationCap, Globe, Bell, Megaphone, Archive, Building2, HeartHandshake, MessageSquarePlus, Inbox } from 'lucide-react';
+import { BookOpen, Folder, LayoutGrid, ShieldCheck, GraduationCap, Globe, Bell, Megaphone, Archive, Building2, HeartHandshake, MessageSquarePlus, Inbox, UserPen, UserCheck, BarChart3, KeyRound, GalleryHorizontal } from 'lucide-react';
 import AppLogo from './app-logo';
 
 const footerNavItems: NavItem[] = [
@@ -44,7 +44,25 @@ export function AppSidebar() {
         },
     ];
 
-    if (user) {
+    const hasProfile = !!(auth as { hasProfile?: boolean }).hasProfile;
+    if (role === 'member') {
+        // Faculty / staff logins: only their own profile.
+        mainNavItems.splice(0, mainNavItems.length, { title: 'My Profile', href: '/my-profile', icon: UserPen });
+    } else if (user && hasProfile) {
+        mainNavItems.push({ title: 'My Profile', href: '/my-profile', icon: UserPen });
+    }
+
+    // Reviewers (focal points, office admins): profile updates waiting for approval.
+    const pendingProfileChanges = (auth as { pendingProfileChanges?: number | null }).pendingProfileChanges;
+    if (user && role !== 'member' && pendingProfileChanges !== null && pendingProfileChanges !== undefined) {
+        mainNavItems.push({
+            title: `Profile Updates${pendingProfileChanges ? ` (${pendingProfileChanges})` : ''}`,
+            href: '/admin/profile-changes',
+            icon: UserCheck,
+        });
+    }
+
+    if (user && role !== 'member') {
         // Dedicated, confidential portal for the University Psychologist
         if (role === 'psychologist' || (user as { email?: string })?.email === 'psychologist@baust.edu.bd') {
             mainNavItems.push({
@@ -125,6 +143,15 @@ export function AppSidebar() {
         if (role && role in sectionRoles) {
             sectionRoles[role].offices.forEach((office) => mainNavItems.push({ ...office, icon: Building2 }));
         }
+        if (role === 'super_admin' || role === 'administration_admin') {
+            mainNavItems.push({ title: 'Department Updates', href: '/admin/department-updates', icon: BarChart3 });
+        }
+        if (role === 'super_admin' || role === 'pro') {
+            mainNavItems.push({ title: 'Home Page Events', href: '/admin/home-events', icon: GalleryHorizontal });
+        }
+        if (role === 'super_admin' || role === 'library_admin') {
+            mainNavItems.push({ title: 'Library E-Books', href: '/admin/library-ebooks', icon: BookOpen });
+        }
 
         // Programs and the faculty Dean's page run jointly by the faculty's focal points
         const manages = (auth as { manages?: { faculty: { id: number; slug: string; code: string } | null; programs: { slug: string; short_name: string }[] } | null }).manages;
@@ -167,6 +194,11 @@ export function AppSidebar() {
                     title: "Dean's Offices",
                     href: '/admin/faculties',
                     icon: Building2,
+                },
+                {
+                    title: 'User Passwords',
+                    href: '/admin/user-passwords',
+                    icon: KeyRound,
                 }
             );
         }

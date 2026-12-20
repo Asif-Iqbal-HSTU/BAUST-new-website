@@ -59,6 +59,37 @@ class DepartmentMemberController extends Controller
         return in_array($picked, $user->manageableDepartmentSlugs(), true) ? $picked : $user->department;
     }
 
+    /**
+     * Trim the Google Scholar / ResearchGate links, add a missing "https://",
+     * and validation rules that only accept a link to that site. An empty
+     * value clears the link.
+     *
+     * @return array<string, mixed>
+     */
+    private function researchLinkRules(Request $request): array
+    {
+        $rules = [];
+        foreach (DepartmentMember::RESEARCH_LINKS as $field => [$label, $hostPattern, $profilePattern, $example]) {
+            if ($request->has($field)) {
+                $val = trim((string) $request->input($field));
+                if ($val !== '' && ! preg_match('#^[a-z][a-z0-9+.-]*://#i', $val)) {
+                    $val = 'https://'.$val;
+                }
+                $request->merge([$field => $val === '' ? null : $val]);
+            }
+            $rules[$field] = ['nullable', 'string', 'max:500', 'url:http,https',
+                function ($attribute, $value, $fail) use ($label, $hostPattern, $profilePattern, $example) {
+                    $host = (string) parse_url((string) $value, PHP_URL_HOST);
+                    $page = (string) parse_url((string) $value, PHP_URL_PATH).'?'.(string) parse_url((string) $value, PHP_URL_QUERY);
+                    if (! preg_match($hostPattern, $host) || ! preg_match($profilePattern, $page)) {
+                        $fail("Please paste the link to the {$label} profile page itself, e.g. {$example}");
+                    }
+                }];
+        }
+
+        return $rules;
+    }
+
     public function reorder(Request $request)
     {
         $user = auth()->user();
@@ -199,7 +230,7 @@ class DepartmentMemberController extends Controller
             'order' => 'nullable|integer',
             'photo_file' => 'nullable|image|max:2048',
             'photo_url' => 'nullable|string',
-        ];
+        ] + $this->researchLinkRules($request);
  
         if ($user->isSuperAdmin()) {
             $rules['department'] = 'required|exists:departments,slug';
@@ -266,6 +297,44 @@ class DepartmentMemberController extends Controller
         if (!$user->canManageDepartment($member->department)) {
             abort(403, 'Unauthorized action.');
         }
+
+        return $this->applyUpdate($request, $member);
+    }
+
+    /**
+     * Validate and save a member's profile. Callers authorize first; the
+     * self-service My Profile page also uses this, after pinning the fields a
+     * person may not change about themselves.
+     */
+    public function applyUpdate(Request $request, DepartmentMember $member)
+    {
+        self::saveMember($member, $this->prepareUpdate($request, $member));
+
+        return redirect()->back()->with('success', 'Department member updated successfully.');
+    }
+
+    /**
+     * Save prepared profile data. A replaced uploaded photo is removed only
+     * now, when the change actually goes live.
+     */
+    public static function saveMember(DepartmentMember $member, array $data): void
+    {
+        $oldPhoto = $member->photo;
+        $member->update($data);
+        if ($oldPhoto && $oldPhoto !== $member->photo && str_starts_with($oldPhoto, '/storage/')) {
+            Storage::disk('public')->delete(str_replace('/storage/', '', $oldPhoto));
+        }
+    }
+
+    /**
+     * Validate and normalize a profile form into the attributes to save,
+     * without saving (a new photo file is stored so it can be previewed).
+     *
+     * @return array<string, mixed>
+     */
+    public function prepareUpdate(Request $request, DepartmentMember $member): array
+    {
+        $user = auth()->user();
 
         $rawStatus = strtolower(trim((string)$request->input('status', 'active')));
         if (in_array($rawStatus, ['ex', 'ex_faculty', 'ex_officer', 'ex_member', 'ex-member', 'ex-faculty', 'former', 'inactive'])) {
@@ -355,7 +424,7 @@ class DepartmentMemberController extends Controller
             'order' => 'nullable|integer',
             'photo_file' => 'nullable|image|max:2048',
             'photo_url' => 'nullable|string',
-        ];
+        ] + $this->researchLinkRules($request);
  
         if ($user->isSuperAdmin()) {
             $rules['department'] = 'required|exists:departments,slug';
@@ -376,18 +445,12 @@ class DepartmentMemberController extends Controller
         $data['is_head'] = $request->boolean('is_head');
 
         if ($request->hasFile('photo_file')) {
-            // Delete old custom photo if exists
-            if ($member->photo && str_starts_with($member->photo, '/storage/')) {
-                Storage::disk('public')->delete(str_replace('/storage/', '', $member->photo));
-            }
+            // The old photo is deleted by saveMember() once this goes live.
             $path = $request->file('photo_file')->store('members', 'public');
             $data['photo'] = '/storage/' . $path;
         } elseif ($request->filled('photo_url')) {
             $data['photo'] = $validated['photo_url'];
         } elseif ($request->boolean('clear_photo')) {
-            if ($member->photo && str_starts_with($member->photo, '/storage/')) {
-                Storage::disk('public')->delete(str_replace('/storage/', '', $member->photo));
-            }
             $data['photo'] = null;
         }
  
@@ -395,9 +458,7 @@ class DepartmentMemberController extends Controller
             unset($data['order']);
         }
 
-        $member->update($data);
-
-        return redirect()->back()->with('success', 'Department member updated successfully.');
+        return $data;
     }
  
     public function destroy(DepartmentMember $member)

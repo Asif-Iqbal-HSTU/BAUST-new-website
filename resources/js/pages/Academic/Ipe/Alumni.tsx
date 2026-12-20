@@ -8,6 +8,8 @@ import { IPE_TABS, IPE_DEPT_NAME, SocietyData, AlumniPerson, societyActivities }
 import { GraduationCap, Building, Award, FileText, Briefcase, BookOpen } from 'lucide-react';
 import { deptIcon, pageText } from '@/lib/dept-icons';
 
+import PresidentCard, { hasPresident, type PresidentInfo } from '@/custom_components/PresidentCard';
+import { MemberLink } from '@/custom_components/AlumniExtras';
 interface DeptInfo {
     id: number;
     name: string;
@@ -51,6 +53,8 @@ function AlumniCard({ person }: { person: AlumniPerson }) {
 
 export default function IpeAlumni({ department, alumni, alumniList = [] }: Props) {
     const destinations = societyActivities(alumni);
+    const presidentCard = (alumni as { president?: PresidentInfo | null } | null | undefined)?.president;
+    const president = hasPresident(presidentCard) ? presidentCard : null;
     const committee = alumni?.committee ?? [];
     const description = alumni?.description || '';
     const shortName = department?.short_name || 'IPE';
@@ -73,7 +77,8 @@ export default function IpeAlumni({ department, alumni, alumniList = [] }: Props
                     <div className="h-2 w-full bg-gradient-to-r from-emerald-500 via-green-400 to-emerald-600" />
                     <div className="p-8 lg:p-12">
                         
-                        <div className="flex items-center gap-3 mb-6">
+                        <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+                        <div className="flex items-center gap-3">
                             <div className="w-12 h-12 rounded-xl bg-emerald-100 flex items-center justify-center text-emerald-700 flex-shrink-0">
                                 <GraduationCap className="w-6 h-6" />
                             </div>
@@ -81,6 +86,8 @@ export default function IpeAlumni({ department, alumni, alumniList = [] }: Props
                                 <h2 className="text-2xl font-bold text-gray-900">{alumni?.name || `${shortName} Alumni Association`}</h2>
                                 <p className="text-sm text-gray-500 mt-0.5">{department?.name || IPE_DEPT_NAME}</p>
                             </div>
+                        </div>
+                            {president && <PresidentCard president={president} variant="mini" />}
                         </div>
 
                         <div className={`grid grid-cols-1 ${destinations.length > 0 ? 'md:grid-cols-2' : ''} gap-8 items-start mb-10`}>
@@ -137,7 +144,7 @@ export default function IpeAlumni({ department, alumni, alumniList = [] }: Props
                                             )}
                                             <div>
                                                 {member.role && <p className="text-xs font-bold uppercase tracking-wider text-emerald-700">{member.role}</p>}
-                                                <p className="text-sm font-semibold text-gray-900">{member.name}</p>
+                                                <p className="text-sm font-semibold text-gray-900">{member.name}<MemberLink href={(member as { link?: string | null }).link} name={member.name} /></p>
                                                 {member.designation && <p className="text-xs text-gray-500">{member.designation}</p>}
                                             </div>
                                         </div>

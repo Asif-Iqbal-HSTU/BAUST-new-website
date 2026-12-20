@@ -28,6 +28,9 @@
 return [
 
     'paths' => [
+        // Consultancy & Testing moved to the BCTC pages
+        'consultancy' => '/bctc',
+
         // Misspelled admission slug (the page now lives at the correct spelling)
         'admission/admission-requirment' => '/admission/admission-requirements',
 

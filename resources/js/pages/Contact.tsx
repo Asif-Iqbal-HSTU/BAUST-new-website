@@ -3,29 +3,8 @@ import { Head } from '@inertiajs/react';
 import Navbar from '@/custom_components/Navbar';
 import Footer from '@/custom_components/Footer';
 import PageHero from '@/custom_components/PageHero';
-import { MapPin, Phone, Mail, Facebook, Youtube, Instagram, Linkedin, GraduationCap, Building2, ExternalLink } from 'lucide-react';
-
-const phoneGroups = [
-    {
-        title: 'Admission Support',
-        icon: GraduationCap,
-        numbers: [
-            { label: null, number: '+8801769675588' },
-            { label: null, number: '+8801769675554' },
-            { label: null, number: '+8801786278922' },
-        ],
-    },
-    {
-        title: 'Administration & HR',
-        icon: Building2,
-        numbers: [
-            { label: 'Admin', number: '+8801769675559' },
-            { label: 'HR', number: '+8801769662732' },
-        ],
-    },
-];
-
-const emails = ['registrar@baust.edu.bd', 'info@baust.edu.bd'];
+import { MapPin, Phone, Mail, Facebook, Youtube, Instagram, Linkedin, ExternalLink } from 'lucide-react';
+import { CONTACT_EMAILS, CONTACT_LINES } from '@/data/contacts';
 
 const socials = [
     { name: 'Facebook', href: 'https://www.facebook.com/baust.edu.bd/', icon: Facebook },
@@ -84,18 +63,18 @@ export default function Contact() {
                         </div>
                         <h3 className="text-xl font-bold text-gray-900 mb-4">Phone</h3>
                         <div className="space-y-5">
-                            {phoneGroups.map((group) => (
-                                <div key={group.title}>
+                            {CONTACT_LINES.map(({ office, Icon, numbers }) => (
+                                <div key={office}>
                                     <p className="flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-gray-500 mb-2">
-                                        <group.icon size={16} className="text-emerald-600" />
-                                        {group.title}
+                                        <Icon size={16} className="text-emerald-600" aria-hidden="true" />
+                                        {office}
                                     </p>
                                     <ul className="space-y-1">
-                                        {group.numbers.map(({ label, number }) => (
+                                        {numbers.map(({ number, note }) => (
                                             <li key={number}>
                                                 <a href={`tel:${number}`} className="text-gray-700 hover:text-emerald-700 transition-colors">
                                                     {number}
-                                                    {label && <span className="text-gray-400"> ({label})</span>}
+                                                    {note && <span className="text-gray-400"> ({note})</span>}
                                                 </a>
                                             </li>
                                         ))}
@@ -112,7 +91,7 @@ export default function Contact() {
                         </div>
                         <h3 className="text-xl font-bold text-gray-900 mb-4">Email</h3>
                         <ul className="space-y-2 mb-8">
-                            {emails.map((email) => (
+                            {CONTACT_EMAILS.map((email) => (
                                 <li key={email}>
                                     <a href={`mailto:${email}`} className="text-gray-700 hover:text-emerald-700 transition-colors break-all">
                                         {email}

@@ -4,6 +4,7 @@ import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem, type SharedData } from '@/types';
 import { update, store, index } from '@/routes/admin/notices';
 import RichTextEditor from '@/custom_components/RichTextEditor';
+import NoticeFilesEditor, { type ExistingNoticeFile, type NewDocument, type NewPhoto } from '@/components/admin/notice-files-editor';
 import {
     Bell,
     FileText,
@@ -54,6 +55,7 @@ interface Notice {
     published_at: string;
     attachment: string | null;
     categories: Category[];
+    files?: Omit<ExistingNoticeFile, 'remove'>[];
     press_coverages?: Array<{
         id: number;
         newspaper_name: string;
@@ -118,6 +120,9 @@ export default function Form({ notice, categories = [], departments = [], prCate
         attachment_url: string;
         clear_attachment: boolean;
         coverages: PressCoverage[];
+        files: ExistingNoticeFile[];
+        new_documents: NewDocument[];
+        new_photos: NewPhoto[];
     }
 
     const defaultDepartment = isPro ? (notice?.department ?? null) : (notice?.department || (user as any)?.department || 'cse');
@@ -140,6 +145,9 @@ export default function Form({ notice, categories = [], departments = [], prCate
         attachment_file: null as File | null,
         attachment_url: notice?.attachment && !notice.attachment.startsWith('/storage/') ? notice.attachment : '',
         clear_attachment: false,
+        files: (notice?.files ?? []).map((f) => ({ ...f, remove: false })),
+        new_documents: [],
+        new_photos: [],
         coverages: notice?.press_coverages?.map(c => ({
             newspaper_name: c.newspaper_name,
             url: c.url || '',
@@ -206,6 +214,9 @@ export default function Form({ notice, categories = [], departments = [], prCate
         }
         setData('category_ids', ids);
     };
+
+    // News, events, achievements, ...: the photo gallery matters most.
+    const isNews = categories.some((c) => data.category_ids.includes(c.id) && prCategorySlugs.includes(c.slug));
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
@@ -512,8 +523,9 @@ export default function Form({ notice, categories = [], departments = [], prCate
                                 label="Detailed Announcement Body"
                                 placeholder="Enter full announcement details, schedules, tables, guidelines, and bullet points..."
                                 minHeight="260px"
-                                helperText="Supports bold, italic, headings, lists, blockquotes, and links for clear communication."
+                                helperText="Supports bold, italic, headings, lists, blockquotes, links, tables and images (use the picture button to place a photo in the text)."
                                 error={errors.content}
+                                imageUploadUrl="/admin/notices/editor-image"
                             />
                         </div>
                     </div>
@@ -526,7 +538,7 @@ export default function Form({ notice, categories = [], departments = [], prCate
                                     <Paperclip className="w-4 h-4" />
                                 </div>
                                 <h2 className="text-sm font-bold text-gray-900 dark:text-white uppercase tracking-wider">
-                                    4. Document Attachment (PDF, Image)
+                                    4. Main Attachment (PDF, Image)
                                 </h2>
                             </div>
                             <span className="text-xs text-gray-400 font-medium">Downloadable Asset</span>
@@ -579,6 +591,18 @@ export default function Form({ notice, categories = [], departments = [], prCate
                             </div>
                         </div>
                     </div>
+
+                    {/* More documents and the photo gallery with captions */}
+                    <NoticeFilesEditor
+                        existing={data.files}
+                        newDocuments={data.new_documents}
+                        newPhotos={data.new_photos}
+                        onExisting={(files) => setData('files', files)}
+                        onNewDocuments={(docs) => setData('new_documents', docs)}
+                        onNewPhotos={(photos) => setData('new_photos', photos)}
+                        isNews={isNews}
+                        errors={errors as Record<string, string | undefined>}
+                    />
 
                     {/* SECTION 5: Newspaper / Press Coverage */}
                     <div className="bg-white dark:bg-neutral-900 rounded-2xl border border-gray-300 dark:border-neutral-800 shadow-sm overflow-hidden">

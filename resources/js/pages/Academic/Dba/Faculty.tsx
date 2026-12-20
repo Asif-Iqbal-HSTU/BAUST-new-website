@@ -6,6 +6,7 @@ import PageHero from '@/custom_components/PageHero';
 import DeptSubNav from '@/custom_components/DeptSubNav';
 import { DBA_TABS, DBA_DEPT_NAME, FacultyMember } from '@/data/dbaData';
 import ProfileModal, { getProfileSlug } from '@/custom_components/ProfileModal';
+import ResearchProfileLinks from '@/custom_components/ResearchProfileLinks';
 import { Users, Search, Mail, Phone, GraduationCap, Building2 } from 'lucide-react';
 
 type CategoryFilter = 'all' | 'professor' | 'associate_professor' | 'assistant_professor' | 'lecturer';
@@ -86,6 +87,9 @@ function FacultyCard({ member, onClick }: { member: FacultyMember; onClick?: () 
                         </div>
                     )}
                 </div>
+
+                {/* Google Scholar / ResearchGate */}
+                <ResearchProfileLinks member={member} className="w-full pt-2" />
 
                 {/* Education Preview */}
                 {member.education && member.education.length > 0 && (

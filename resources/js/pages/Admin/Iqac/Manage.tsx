@@ -4,7 +4,7 @@ import AppLayout from '@/layouts/app-layout';
 import ReorderHandle, { reorderRowClass } from '@/components/reorder-handle';
 import { useDragReorder } from '@/hooks/use-drag-reorder';
 import { type BreadcrumbItem } from '@/types';
-import { Plus, Trash2, Save, ImageIcon } from 'lucide-react';
+import { Plus, Trash2, Save, ImageIcon, FileText, ExternalLink } from 'lucide-react';
 
 interface Item {
     id: number;
@@ -32,8 +32,8 @@ const breadcrumbs: BreadcrumbItem[] = [
     { title: 'IQAC Manager', href: '/admin/iqac' },
 ];
 
-type FieldType = 'text' | 'textarea' | 'number' | 'checkbox' | 'select' | 'image';
-type FieldDef = { key: string; label: string; type: FieldType; options?: string[] };
+type FieldType = 'text' | 'email' | 'tel' | 'textarea' | 'longtext' | 'number' | 'checkbox' | 'select' | 'image' | 'file' | 'gallery';
+type FieldDef = { key: string; label: string; type: FieldType; options?: string[]; hint?: string };
 
 const input =
     'w-full rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 px-3 py-2 text-sm focus:border-emerald-500 focus:ring-emerald-500 focus:outline-none';
@@ -63,6 +63,59 @@ function SectionCard({ title, subtitle, children }: { title: string; subtitle?: 
 
 function ItemField({ def, defaultValue, iconOptions }: { def: FieldDef; defaultValue?: unknown; iconOptions: string[] }) {
     const common = { name: def.key, defaultValue: (defaultValue as string) ?? '' };
+    if (def.type === 'longtext') {
+        return (
+            <label className="block sm:col-span-2">
+                <span className="mb-1 block text-xs font-semibold text-neutral-600 dark:text-neutral-400">{def.label}</span>
+                <textarea {...common} rows={8} className={input} />
+                {def.hint && <span className="mt-1 block text-[11px] text-neutral-400">{def.hint}</span>}
+            </label>
+        );
+    }
+    if (def.type === 'file') {
+        const current = defaultValue as string | undefined;
+        return (
+            <div className="sm:col-span-2">
+                <span className="mb-1 block text-xs font-semibold text-neutral-600 dark:text-neutral-400">{def.label}</span>
+                <div className="flex flex-wrap items-center gap-3">
+                    {current && (
+                        <a href={current} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 rounded-lg bg-neutral-100 px-2.5 py-1.5 text-xs font-semibold text-emerald-700 hover:underline dark:bg-neutral-800 dark:text-emerald-300">
+                            <FileText className="h-3.5 w-3.5" /> {current.split('/').pop()}
+                        </a>
+                    )}
+                    <input type="file" name={`${def.key}_file`} accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.jpg,.jpeg,.png,.webp,.zip" className="text-xs" />
+                    {current && (
+                        <label className="flex items-center gap-1.5 text-xs text-neutral-500">
+                            <input type="checkbox" name={`${def.key}_remove`} value="1" className="h-3.5 w-3.5 rounded border-neutral-300" /> Remove
+                        </label>
+                    )}
+                </div>
+                {def.hint && <span className="mt-1 block text-[11px] text-neutral-400">{def.hint}</span>}
+            </div>
+        );
+    }
+    if (def.type === 'gallery') {
+        const current = Array.isArray(defaultValue) ? (defaultValue as string[]) : [];
+        return (
+            <div className="sm:col-span-2">
+                <span className="mb-1 block text-xs font-semibold text-neutral-600 dark:text-neutral-400">{def.label}</span>
+                {current.length > 0 && (
+                    <div className="mb-2 flex flex-wrap gap-2">
+                        {current.map((src) => (
+                            <label key={src} className="relative block cursor-pointer" title="Tick to remove this photo when you save">
+                                <img src={src} alt="" className="h-20 w-28 rounded-lg object-cover" />
+                                <span className="absolute inset-x-1 bottom-1 flex items-center gap-1 rounded bg-black/60 px-1.5 py-0.5 text-[10px] font-semibold text-white">
+                                    <input type="checkbox" name={`${def.key}_remove[]`} value={src} className="h-3 w-3 rounded border-neutral-300" /> Remove
+                                </span>
+                            </label>
+                        ))}
+                    </div>
+                )}
+                <input type="file" name={`${def.key}_files[]`} accept="image/*" multiple className="text-xs" />
+                {def.hint && <span className="mt-1 block text-[11px] text-neutral-400">{def.hint}</span>}
+            </div>
+        );
+    }
     if (def.type === 'textarea') {
         return (
             <label className="block">
@@ -104,6 +157,11 @@ function ItemField({ def, defaultValue, iconOptions }: { def: FieldDef; defaultV
                         </div>
                     )}
                     <input type="file" name={`${def.key}_file`} accept="image/*" className="text-xs" />
+                    {Boolean(defaultValue) && (
+                        <label className="flex items-center gap-1.5 text-xs text-neutral-500">
+                            <input type="checkbox" name={`${def.key}_remove`} value="1" className="h-3.5 w-3.5 rounded border-neutral-300" /> Remove
+                        </label>
+                    )}
                 </div>
             </div>
         );
@@ -111,7 +169,7 @@ function ItemField({ def, defaultValue, iconOptions }: { def: FieldDef; defaultV
     return (
         <label className="block">
             <span className="mb-1 block text-xs font-semibold text-neutral-600 dark:text-neutral-400">{def.label}</span>
-            <input type={def.type === 'number' ? 'number' : 'text'} {...common} className={input} />
+            <input type={def.type === 'number' || def.type === 'email' || def.type === 'tel' ? def.type : 'text'} {...common} className={input} />
         </label>
     );
 }
@@ -196,6 +254,11 @@ function CollectionEditor({
                             <ReorderHandle index={idx} count={reorder.items.length} onUp={() => reorder.moveUp(idx)} onDown={() => reorder.moveDown(idx)} />
                             <span className="flex-1 truncate text-sm text-neutral-700 dark:text-neutral-300">{describe(item)}</span>
                             <div className="flex flex-shrink-0 gap-2">
+                                {typeof item.slug === 'string' && item.slug && (
+                                    <a href={`/iqac/${type}/${item.slug}`} target="_blank" rel="noopener noreferrer" title="Open this item’s public page" className={`${btn} bg-neutral-100 text-neutral-700 hover:bg-neutral-200 dark:bg-neutral-800 dark:text-neutral-300`}>
+                                        <ExternalLink className="h-4 w-4" />
+                                    </a>
+                                )}
                                 <button onClick={() => setEditing(item.id)} className={`${btn} bg-neutral-100 text-neutral-700 hover:bg-neutral-200 dark:bg-neutral-800 dark:text-neutral-300`}>
                                     Edit
                                 </button>
@@ -419,7 +482,8 @@ export default function Manage({ settings, slides, stats, qaAreas, obePoints, me
                 />
 
                 <CollectionEditor
-                    title="Team / Organogram"
+                    title="The IQAC Team"
+                    subtitle="Members shown in the Organogram section of the public page"
                     type="members"
                     items={members}
                     iconOptions={iconOptions}
@@ -428,15 +492,18 @@ export default function Manage({ settings, slides, stats, qaAreas, obePoints, me
                     fields={[
                         { key: 'photo', label: 'Photo', type: 'image' },
                         { key: 'name', label: 'Name', type: 'text' },
-                        { key: 'role', label: 'Role', type: 'text' },
-                        { key: 'affiliation', label: 'Affiliation', type: 'text' },
-                        { key: 'credentials', label: 'Credentials', type: 'textarea' },
+                        { key: 'role', label: 'Designation in IQAC', type: 'text' },
+                        { key: 'affiliation', label: 'Academic designation', type: 'text' },
+                        { key: 'credentials', label: 'Education', type: 'textarea' },
+                        { key: 'mobile', label: 'Mobile number', type: 'tel' },
+                        { key: 'email', label: 'Email', type: 'email' },
                         { key: 'is_lead', label: 'Highlight as lead (director)', type: 'checkbox' },
                     ]}
                 />
 
                 <CollectionEditor
                     title="Activities & Events"
+                    subtitle="Listed newest first on the IQAC page; a new event is added at the top"
                     type="events"
                     items={events}
                     iconOptions={iconOptions}
@@ -445,6 +512,10 @@ export default function Manage({ settings, slides, stats, qaAreas, obePoints, me
                     fields={[
                         { key: 'date_label', label: 'Date label', type: 'text' },
                         { key: 'title', label: 'Title', type: 'text' },
+                        { key: 'body', label: 'Details', type: 'longtext', hint: 'Shown on the event’s own page. Leave a blank line between paragraphs; web and email addresses become links.' },
+                        { key: 'image', label: 'Cover photo', type: 'image' },
+                        { key: 'photos', label: 'More photos', type: 'gallery', hint: 'Shown as a gallery on the event’s page. Choose several at once; large photos are scaled down. Tick “Remove” on a photo to delete it when you save.' },
+                        { key: 'attachment', label: 'Attachment (PDF, Word, Excel, PowerPoint, image or ZIP, up to 30 MB)', type: 'file' },
                     ]}
                 />
 
@@ -454,9 +525,13 @@ export default function Manage({ settings, slides, stats, qaAreas, obePoints, me
                     items={notices}
                     iconOptions={iconOptions}
                     onDone={flash}
-                    describe={(i) => i.text as string}
+                    describe={(i) => `${i.date_label ? `${i.date_label} — ` : ''}${i.text as string}`}
                     fields={[
-                        { key: 'text', label: 'Text', type: 'textarea' },
+                        { key: 'date_label', label: 'Date label', type: 'text' },
+                        { key: 'text', label: 'Title', type: 'textarea' },
+                        { key: 'body', label: 'Details', type: 'longtext', hint: 'Shown on the notice’s own page. Leave a blank line between paragraphs; web and email addresses become links.' },
+                        { key: 'image', label: 'Image', type: 'image' },
+                        { key: 'attachment', label: 'Attachment (PDF, Word, Excel, PowerPoint, image or ZIP, up to 30 MB)', type: 'file' },
                     ]}
                 />
             </div>

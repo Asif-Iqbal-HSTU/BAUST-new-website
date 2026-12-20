@@ -1,5 +1,5 @@
-import React from 'react';
-import { Head } from '@inertiajs/react';
+import React, { useState } from 'react';
+import { Head, Link } from '@inertiajs/react';
 import Navbar from '@/custom_components/Navbar';
 import Footer from '@/custom_components/Footer';
 import PageHero from '@/custom_components/PageHero';
@@ -8,7 +8,7 @@ import {
     ShieldCheck, Target, Eye, Award, Users, BookOpen, GraduationCap,
     ClipboardCheck, Building2, FlaskConical, Layers, RefreshCw, Landmark,
     LifeBuoy, CalendarDays, ArrowRight, Quote, CheckCircle2, Sparkles,
-    Mail, MapPin, UserRound, type LucideIcon,
+    Mail, MapPin, Phone, UserRound, type LucideIcon,
 } from 'lucide-react';
 
 // Frosted-glass surface used across the page
@@ -26,9 +26,23 @@ type Member = {
     role: string;
     affiliation: string | null;
     credentials: string | null;
+    mobile?: string | null;
+    email?: string | null;
     photo?: string | null;
     lead?: boolean;
 };
+
+/** An event or notice; each opens at /iqac/{events|notices}/{slug}. */
+export interface IqacListItem {
+    title: string;
+    date: string | null;
+    slug: string;
+    /** Cover photo (events). */
+    image?: string | null;
+}
+
+/** How many events the page lists before "Show all". */
+const EVENTS_SHOWN = 6;
 
 interface IqacData {
     about: { heading: string; paragraphs: string[] };
@@ -42,8 +56,8 @@ interface IqacData {
     qaAreas: { icon: string; label: string }[];
     obe: { heading: string; description: string; points: string[] };
     members: Member[];
-    events: { date: string; title: string }[];
-    notices: string[];
+    events: IqacListItem[];
+    notices: IqacListItem[];
     slides: Slide[];
     contact: { address: string; email: string; office: string };
 }
@@ -89,7 +103,8 @@ function Avatar({
 }
 
 export default function IqacIndex({ iqac }: { iqac: IqacData }) {
-    const { about, stats, director, vision, mission, qaAreas, obe, members, events, notices, slides, contact } = iqac;
+    const { about, director, vision, mission, qaAreas, obe, members, events, notices, slides, contact } = iqac;
+    const [allEvents, setAllEvents] = useState(false);
 
     return (
         <div className="relative min-h-screen flex flex-col font-sans bg-gradient-to-br from-emerald-50 via-teal-50/50 to-white overflow-x-clip">
@@ -107,34 +122,25 @@ export default function IqacIndex({ iqac }: { iqac: IqacData }) {
 
             <main className="flex-grow w-full max-w-screen-xl mx-auto px-4 sm:px-6 lg:px-8 py-16 lg:py-20 space-y-24">
 
-                {/* Highlights slider */}
-                {slides.length > 0 && <IqacSlider slides={slides} />}
-
-                {/* Intro + stats */}
+                {/* Highlights slider + intro, side by side */}
                 <section className="grid lg:grid-cols-5 gap-8 items-stretch">
-                    <div className={`${glass} lg:col-span-3 rounded-[2.5rem] p-9 lg:p-12`}>
+                    {slides.length > 0 && (
+                        <div className="lg:col-span-3">
+                            <IqacSlider slides={slides} />
+                        </div>
+                    )}
+                    <div className={`${glass} ${slides.length > 0 ? 'lg:col-span-2' : 'lg:col-span-5'} rounded-[2.5rem] p-8 lg:p-10 flex flex-col justify-center`}>
                         <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-emerald-600/10 text-emerald-800 text-xs font-bold uppercase tracking-[0.2em] mb-6">
                             <Sparkles className="w-4 h-4" /> Quality First
                         </div>
-                        <h2 className="text-3xl lg:text-4xl font-bold text-emerald-950 tracking-tight mb-6">
+                        <h2 className="text-3xl font-bold text-emerald-950 tracking-tight mb-6">
                             {about.heading}
                         </h2>
                         <div className="space-y-4">
                             {about.paragraphs.map((p, i) => (
-                                <p key={i} className="text-gray-700 text-lg leading-relaxed text-justify">{p}</p>
+                                <p key={i} className="text-gray-700 text-base lg:text-[17px] leading-relaxed text-justify">{p}</p>
                             ))}
                         </div>
-                    </div>
-
-                    <div className="lg:col-span-2 grid grid-cols-2 gap-5">
-                        {stats.map((s, i) => (
-                            <div key={i} className={`${glass} rounded-3xl p-6 flex flex-col justify-center`}>
-                                <div className="text-4xl font-black bg-gradient-to-br from-emerald-600 to-teal-500 bg-clip-text text-transparent">
-                                    {s.value}
-                                </div>
-                                <div className="mt-2 text-sm font-semibold text-gray-600 leading-snug">{s.label}</div>
-                            </div>
-                        ))}
                     </div>
                 </section>
 
@@ -295,6 +301,22 @@ export default function IqacIndex({ iqac }: { iqac: IqacData }) {
                                     {m.credentials && (
                                         <p className="mt-2 text-xs text-gray-500 leading-relaxed">{m.credentials}</p>
                                     )}
+                                    {(m.mobile || m.email) && (
+                                        <div className="mt-4 pt-4 border-t border-emerald-900/10 space-y-1.5 text-sm">
+                                            {m.mobile && (
+                                                <a href={`tel:${m.mobile.replace(/[^\d+]/g, '')}`} className="flex items-center gap-2 text-gray-700 hover:text-emerald-700 transition-colors">
+                                                    <Phone className="w-4 h-4 text-emerald-600 flex-shrink-0" />
+                                                    <span>{m.mobile}</span>
+                                                </a>
+                                            )}
+                                            {m.email && (
+                                                <a href={`mailto:${m.email}`} className="flex items-center gap-2 text-gray-700 hover:text-emerald-700 transition-colors min-w-0">
+                                                    <Mail className="w-4 h-4 text-emerald-600 flex-shrink-0" />
+                                                    <span className="truncate">{m.email}</span>
+                                                </a>
+                                            )}
+                                        </div>
+                                    )}
                                 </div>
                             ))}
                         </div>
@@ -312,18 +334,46 @@ export default function IqacIndex({ iqac }: { iqac: IqacData }) {
                             <h3 className="text-2xl font-bold text-emerald-950">Activities &amp; Events</h3>
                         </div>
                         <div className="space-y-4">
-                            {events.map((e, i) => (
-                                <div
-                                    key={i}
-                                    className={`${glass} rounded-2xl p-6 flex gap-5 items-start hover:bg-white/75 transition-colors duration-300`}
+                            {(allEvents ? events : events.slice(0, EVENTS_SHOWN)).map((e) => (
+                                <Link
+                                    key={e.slug}
+                                    href={`/iqac/events/${e.slug}`}
+                                    className={`${glass} group rounded-2xl p-4 sm:p-5 flex gap-4 sm:gap-5 items-center hover:bg-white/80 hover:-translate-y-0.5 transition-all duration-300`}
                                 >
-                                    <div className="flex-shrink-0 px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold whitespace-nowrap">
-                                        {e.date}
+                                    {e.image ? (
+                                        <img
+                                            src={e.image}
+                                            alt=""
+                                            loading="lazy"
+                                            decoding="async"
+                                            className="w-24 h-20 sm:w-32 sm:h-24 flex-shrink-0 rounded-xl object-cover border border-white/70"
+                                        />
+                                    ) : (
+                                        <div className="w-24 h-20 sm:w-32 sm:h-24 flex-shrink-0 rounded-xl bg-emerald-600/10 flex items-center justify-center">
+                                            <CalendarDays className="w-7 h-7 text-emerald-600/70" />
+                                        </div>
+                                    )}
+                                    <div className="flex-grow min-w-0">
+                                        {e.date && (
+                                            <span className="inline-block mb-2 px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-[11px] font-bold whitespace-nowrap">
+                                                {e.date}
+                                            </span>
+                                        )}
+                                        <p className="text-gray-700 font-semibold leading-snug line-clamp-3 group-hover:text-emerald-800 transition-colors">{e.title}</p>
                                     </div>
-                                    <p className="text-gray-700 font-semibold leading-snug">{e.title}</p>
-                                </div>
+                                    <ArrowRight className="w-4 h-4 text-emerald-500 flex-shrink-0 group-hover:translate-x-1 transition-transform" />
+                                </Link>
                             ))}
                         </div>
+                        {events.length > EVENTS_SHOWN && (
+                            <button
+                                type="button"
+                                onClick={() => setAllEvents((v) => !v)}
+                                className="mt-5 inline-flex items-center gap-2 rounded-xl border border-emerald-300 bg-white/60 px-4 py-2.5 text-sm font-bold text-emerald-800 hover:bg-white transition-colors"
+                            >
+                                {allEvents ? 'Show fewer' : `Show all ${events.length} activities & events`}
+                            </button>
+                        )}
                     </div>
 
                     {/* Notices */}
@@ -335,13 +385,16 @@ export default function IqacIndex({ iqac }: { iqac: IqacData }) {
                             <h3 className="text-2xl font-bold text-emerald-950">Notices</h3>
                         </div>
                         <div className={`${glass} rounded-3xl p-4 divide-y divide-emerald-100/70`}>
-                            {notices.map((n, i) => (
-                                <div key={i} className="flex items-start gap-3 p-4 group cursor-default">
+                            {notices.map((n) => (
+                                <Link key={n.slug} href={`/iqac/notices/${n.slug}`} className="flex items-start gap-3 p-4 group rounded-2xl hover:bg-white/60 transition-colors">
                                     <ArrowRight className="w-4 h-4 text-emerald-500 mt-1 flex-shrink-0 group-hover:translate-x-1 transition-transform" />
-                                    <p className="text-sm font-semibold text-gray-700 leading-snug group-hover:text-emerald-800 transition-colors">
-                                        {n}
-                                    </p>
-                                </div>
+                                    <div>
+                                        <p className="text-sm font-semibold text-gray-700 leading-snug group-hover:text-emerald-800 transition-colors">
+                                            {n.title}
+                                        </p>
+                                        {n.date && <p className="mt-1 text-[11px] font-bold uppercase tracking-wider text-emerald-600/80">{n.date}</p>}
+                                    </div>
+                                </Link>
                             ))}
                         </div>
                     </div>

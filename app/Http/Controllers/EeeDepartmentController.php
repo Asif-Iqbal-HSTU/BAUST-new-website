@@ -161,7 +161,7 @@ class EeeDepartmentController extends Controller
         $department = Department::where('slug', 'eee')->first();
 
         return Inertia::render('Academic/Eee/EventDetail', [
-            'event' => $event,
+            'event' => $event->loadMissing('files'),
             'relatedEvents' => $relatedEvents,
             'department' => $department,
         ]);

@@ -2,9 +2,13 @@ import React from 'react';
 import { Link } from '@inertiajs/react';
 import DeptPageShell from '@/custom_components/DeptPageShell';
 import { DeptInfo, DeptPageProps, avatarUrl, deptShort } from '@/data/departmentData';
-import { deptIcon, pageText } from '@/lib/dept-icons';
-import { Users, Zap, Heart, Eye, Download, FileText } from 'lucide-react';
+import { pageText } from '@/lib/dept-icons';
+import { Heart, Eye, Download, FileText } from 'lucide-react';
 
+import PresidentCard, { hasPresident, type PresidentInfo } from '@/custom_components/PresidentCard';
+import { useActivityModal } from '@/custom_components/AlumniExtras';
+import AlumniHero from '@/custom_components/AlumniHero';
+import { ActivityMosaic, CommitteeShowcase } from '@/custom_components/AlumniShowcase';
 interface ActivityItem {
     title: string;
     icon?: string | null;
@@ -28,6 +32,7 @@ interface AlumniData {
     committee_pdf?: string | null;
     activities?: ActivityItem[] | null;
     committee?: CommitteeMember[] | null;
+    president?: PresidentInfo | null;
 }
 
 interface AlumnusItem {
@@ -56,10 +61,12 @@ export default function DepartmentAlumni({ department, tabs, alumni, alumniList 
         'alumni_intro',
         `Graduates of the ${department.name} are building careers across Bangladesh and beyond. The alumni network connects graduates with current students through mentoring, career guidance and community events.`,
     );
-    const memberCount = alumni?.member_count ? (/member/i.test(alumni.member_count) ? alumni.member_count : `${alumni.member_count} Members`) : null;
     const pdfUrl = alumni?.committee_pdf || null;
     const activities = alumni?.activities ?? [];
+    const president = hasPresident(alumni?.president) ? alumni.president : null;
     const committee = alumni?.committee ?? [];
+    // Clicking an activity card opens its photos.
+    const activityModal = useActivityModal();
 
     return (
         <DeptPageShell
@@ -72,35 +79,26 @@ export default function DepartmentAlumni({ department, tabs, alumni, alumniList 
         >
 
             <main className="flex-grow w-full max-w-screen-xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
-                {/* Introduction */}
-                <div className="max-w-3xl mb-20">
-                    <h2 className="text-4xl font-bold text-gray-900 mb-6">Building a Legacy</h2>
-                    <p className="text-gray-600 text-lg leading-relaxed whitespace-pre-line">
-                        {intro}
-                    </p>
-                </div>
+                {/* Introduction: label, heading, figures and jump buttons, with the President card beside */}
+                <AlumniHero
+                    label={alumni?.name}
+                    text={intro}
+                    memberCount={alumni?.member_count}
+                    established={alumni?.established}
+                    committeeCount={committee.filter((m) => m && (m.name || m.role)).length}
+                    activityCount={activities.filter((a) => a && a.title).length}
+                >
+                    {president && <PresidentCard president={president} association={alumni?.name} />}
+                </AlumniHero>
 
                 {/* Alumni Association */}
-                {alumni && (alumni.description || memberCount || alumni.established || pdfUrl) && (
+                {alumni && (alumni.description || pdfUrl) && (
                     <section className={`grid grid-cols-1 ${pdfUrl ? 'lg:grid-cols-2' : ''} gap-12 mb-24 items-center`}>
                         <div>
                             <h2 className="text-3xl font-bold text-gray-900 mb-4">{alumni.name}</h2>
                             {alumni.description && (
-                                <p className="text-gray-600 text-lg leading-relaxed whitespace-pre-line mb-6">{alumni.description}</p>
+                                <p className="text-gray-600 text-lg leading-relaxed whitespace-pre-line">{alumni.description}</p>
                             )}
-                            <div className="flex flex-wrap gap-4">
-                                {memberCount && (
-                                    <div className="bg-emerald-50 px-6 py-3 rounded-2xl border border-emerald-100 flex items-center gap-3 text-emerald-700 font-bold text-sm">
-                                        <Users size={20} />
-                                        {memberCount}
-                                    </div>
-                                )}
-                                {alumni.established && (
-                                    <div className="bg-blue-50 px-6 py-3 rounded-2xl border border-blue-100 flex items-center gap-3 text-blue-700 font-bold text-sm">
-                                        {/est/i.test(alumni.established) ? alumni.established : `Est. ${alumni.established}`}
-                                    </div>
-                                )}
-                            </div>
                         </div>
                         {pdfUrl && (
                             <div className="bg-white p-8 lg:p-10 rounded-[2.5rem] border border-gray-100 shadow-xl relative overflow-hidden group">
@@ -157,65 +155,9 @@ export default function DepartmentAlumni({ department, tabs, alumni, alumniList 
                     </section>
                 )}
 
-                {/* Activities Section */}
-                {activities.length > 0 && <section className="mb-24">
-                    <div className="flex items-center justify-between mb-12">
-                        <div>
-                            <h2 className="text-3xl font-bold text-gray-900 mb-2">Our Activities</h2>
-                            <p className="text-gray-500 font-medium">Core events and initiatives organized by the society</p>
-                        </div>
-                        <div className="hidden md:block h-px flex-grow ml-12 bg-gradient-to-r from-emerald-100 to-transparent" />
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-                        {activities.map((act, idx) => {
-                            const IconComponent = deptIcon(act.icon, Zap);
-                            return (
-                                <div key={idx} className="bg-white p-6 rounded-3xl border border-gray-100 shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300 group">
-                                    <div className="w-12 h-12 rounded-2xl bg-emerald-50 flex items-center justify-center text-emerald-600 mb-5 group-hover:bg-emerald-600 group-hover:text-white transition-colors duration-300">
-                                        <IconComponent size={24} />
-                                    </div>
-                                    <h3 className="text-lg font-bold text-gray-900 mb-2">{act.title}</h3>
-                                    <p className="text-gray-500 text-sm leading-relaxed">{act.description}</p>
-                                </div>
-                            );
-                        })}
-                    </div>
-                </section>}
-
-                {/* Committee Section */}
-                {committee.length > 0 && <section>
-                    <div className="flex items-center gap-4 mb-12">
-                        <h2 className="text-3xl font-bold text-gray-900">Meet Your Committee</h2>
-                        <div className="h-px flex-grow bg-emerald-100" />
-                    </div>
-
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-4xl">
-                        {committee.map((person, idx) => (
-                            <div key={idx} className="bg-white rounded-3xl p-6 border border-gray-100 shadow-sm hover:shadow-lg transition-all flex items-center gap-6 group">
-                                <div className="w-24 h-24 rounded-2xl overflow-hidden bg-emerald-50 flex-shrink-0 relative flex items-center justify-center">
-                                    {person.image ? (
-                                        <img 
-                                            src={person.image} 
-                                            alt={person.name} 
-                                            className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
-                                        />
-                                    ) : (
-                                        <Users className="w-10 h-10 text-emerald-600" />
-                                    )}
-                                    <div className="absolute inset-0 ring-1 ring-inset ring-black/5 rounded-2xl" />
-                                </div>
-                                <div>
-                                    <span className="inline-block px-3 py-1 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-black uppercase tracking-widest mb-2">
-                                        {person.role}
-                                    </span>
-                                    <h3 className="text-xl font-bold text-gray-900 mb-1">{person.name}</h3>
-                                    <p className="text-gray-500 text-sm font-medium">{person.designation}</p>
-                                </div>
-                            </div>
-                        ))}
-                    </div>
-                </section>}
+                {/* The committee (office bearers, then the roster), then the activities mosaic */}
+                <CommitteeShowcase committee={committee} className="mb-24" />
+                <ActivityMosaic activities={activities} cardProps={activityModal.cardProps} />
 
                 {/* Footer Message */}
                 {society && <div className="mt-24 p-10 bg-white rounded-[2rem] border border-emerald-100 shadow-inner text-center">
@@ -232,6 +174,7 @@ export default function DepartmentAlumni({ department, tabs, alumni, alumniList 
                     </Link>
                 </div>}
             </main>
+            {activityModal.modal}
         </DeptPageShell>
     );
 }

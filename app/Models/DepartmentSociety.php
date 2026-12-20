@@ -18,6 +18,7 @@ class DepartmentSociety extends Model
         'committee_pdf',
         'activities',
         'committee',
+        'president',
         'order',
         'is_active',
     ];
@@ -25,6 +26,7 @@ class DepartmentSociety extends Model
     protected $casts = [
         'activities' => 'array',
         'committee' => 'array',
+        'president' => 'array',
         'is_active' => 'boolean',
         'order' => 'integer',
     ];

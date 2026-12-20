@@ -161,7 +161,7 @@ class IctDepartmentController extends Controller
         $department = Department::where('slug', 'ict')->first();
 
         return Inertia::render('Academic/Ict/EventDetail', [
-            'event' => $event,
+            'event' => $event->loadMissing('files'),
             'relatedEvents' => $relatedEvents,
             'department' => $department,
         ]);

@@ -7,9 +7,28 @@ use Illuminate\Support\Facades\Schema;
 
 class OfficeMember extends Model
 {
-    protected $fillable = ['office', 'name', 'designation', 'photo', 'phone', 'email', 'education', 'tier', 'order'];
+    protected $fillable = ['office', 'name', 'designation', 'photo', 'phone', 'email', 'education', 'tier', 'section', 'order', 'is_hidden'];
 
-    protected $casts = ['education' => 'array'];
+    protected $casts = ['education' => 'array', 'is_hidden' => 'boolean'];
+
+    /** An office's visible members in display order, shaped for the public pages. */
+    public static function publicList(string $office): array
+    {
+        return self::where('office', $office)
+            ->where('is_hidden', false) // hidden in Admin > Offices, kept for later
+            ->orderBy('tier')->orderBy('order')->get()
+            ->map(fn (self $m) => [
+                'id' => $m->id,
+                'name' => $m->name,
+                'designation' => $m->designation,
+                'photo' => $m->photo,
+                'phone' => $m->phone,
+                'email' => $m->email,
+                'education' => $m->education ?? [],
+                'tier' => $m->tier,
+                'section' => $m->section,
+            ])->all();
+    }
 
     /** Catalog of administrative offices: slug => [name, subtitle]. */
     public static function offices(): array
@@ -19,6 +38,7 @@ class OfficeMember extends Model
             'pro-vc' => ['name' => "Office of the Pro-Vice Chancellor", 'subtitle' => 'Academic Leadership of the University'],
             'treasurer' => ['name' => 'Office of the Treasurer', 'subtitle' => 'Financial Management of the University'],
             'registrar' => ['name' => 'Office of the Registrar', 'subtitle' => 'Administrative Nerve Center of the University'],
+            'hr-office' => ['name' => 'HR Office', 'subtitle' => 'Human Resource Management of the University'],
             'controller-of-examination' => ['name' => 'Controller of Examination', 'subtitle' => 'Examinations & Results'],
             'ict-wing-archive' => ['name' => 'ICT Wing & Archive', 'subtitle' => 'Technology, Systems & Records'],
             'deans-of-faculties' => ['name' => 'Deans of Faculties', 'subtitle' => 'Academic Leadership of the Faculties'],
@@ -71,5 +91,11 @@ class OfficeMember extends Model
             'email' => $faculty->email,
             'department_slugs' => $faculty->department_slugs ?? [],
         ];
+    }
+
+    /** The person's website login (set by `php artisan members:send-credentials`). */
+    public function user(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(User::class);
     }
 }

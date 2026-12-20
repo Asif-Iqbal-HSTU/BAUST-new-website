@@ -1,5 +1,6 @@
 import React from 'react';
-import { Facebook, Youtube, Instagram, Linkedin, MapPin, Phone, Mail, ChevronRight, ArrowUp, Eye, Users } from 'lucide-react';
+import { Facebook, Youtube, Instagram, Linkedin, MapPin, Mail, ChevronRight, ArrowUp, Eye, Users } from 'lucide-react';
+import { CONTACT_EMAILS, CONTACT_LINES } from '@/data/contacts';
 import { Link, usePage } from '@inertiajs/react';
 
 type SiteStats = { online: number; totalViews: number };
@@ -82,37 +83,32 @@ export default function Footer() {
                 <div>
                     <h3 className="text-lg font-bold text-white mb-6 uppercase tracking-wider relative after:content-[''] after:absolute after:-bottom-2 after:left-0 after:w-12 after:h-1 after:bg-green-600 after:rounded-full">Contact Us</h3>
 
-                    <ul className="space-y-4 text-sm text-gray-400">
-                        <li className="flex items-start space-x-3">
-                            <MapPin className="text-green-500 mt-1 shrink-0" size={18} />
-                            <span>Saidpur Cantonment,<br />Saidpur, Bangladesh</span>
+                    <ul className="space-y-3 text-sm text-gray-400">
+                        <li className="flex items-start gap-3">
+                            <MapPin className="text-green-500 mt-0.5 shrink-0" size={17} />
+                            <span>Saidpur Cantonment, Saidpur, Bangladesh</span>
                         </li>
-                        <li className="flex flex-col space-y-2">
-                            <div className="flex items-start space-x-3">
-                                <Phone className="text-green-500 mt-0.5 shrink-0" size={18} />
-                                <div>
-                                    <span className="block text-white font-medium mb-1">Admission Support:</span>
-                                    <span className="block hover:text-green-400">+8801769675588</span>
-                                    <span className="block hover:text-green-400">+8801769675554</span>
-                                    <span className="block hover:text-green-400">+8801786278922</span>
+                        {CONTACT_LINES.map(({ office, Icon, numbers }) => (
+                            <li key={office} className="flex items-start gap-3">
+                                <Icon className="text-green-500 mt-0.5 shrink-0" size={17} aria-hidden="true" />
+                                <div className="min-w-0">
+                                    <span className="block text-xs font-semibold uppercase tracking-wide text-gray-200">{office}</span>
+                                    <div className="flex flex-wrap gap-x-3 gap-y-0.5">
+                                        {numbers.map(({ number, note }) => (
+                                            <a key={number} href={`tel:${number}`} className="whitespace-nowrap hover:text-green-400 transition-colors">
+                                                {number}{note && <span className="text-gray-500"> ({note})</span>}
+                                            </a>
+                                        ))}
+                                    </div>
                                 </div>
-                            </div>
-                        </li>
-                        <li className="flex flex-col space-y-2">
-                            <div className="flex items-start space-x-3">
-                                <Phone className="text-green-500 mt-0.5 shrink-0" size={18} />
-                                <div>
-                                    <span className="block text-white font-medium mb-1">Administration & HR:</span>
-                                    <span className="block hover:text-green-400">+8801769675559 (Admin)</span>
-                                    <span className="block hover:text-green-400">+8801769662732 (HR)</span>
-                                </div>
-                            </div>
-                        </li>
-                        <li className="flex items-start space-x-3">
-                            <Mail className="text-green-500 mt-0.5 shrink-0" size={18} />
-                            <div>
-                                <a href="mailto:registrar@baust.edu.bd" className="block hover:text-green-400 transition-colors">registrar@baust.edu.bd</a>
-                                <a href="mailto:info@baust.edu.bd" className="block hover:text-green-400 transition-colors">info@baust.edu.bd</a>
+                            </li>
+                        ))}
+                        <li className="flex items-start gap-3">
+                            <Mail className="text-green-500 mt-0.5 shrink-0" size={17} />
+                            <div className="flex flex-wrap gap-x-3 gap-y-0.5">
+                                {CONTACT_EMAILS.map((email) => (
+                                    <a key={email} href={`mailto:${email}`} className="hover:text-green-400 transition-colors">{email}</a>
+                                ))}
                             </div>
                         </li>
                     </ul>
@@ -133,18 +129,18 @@ export default function Footer() {
                         ].map((link, i) => (
                             <li key={i}>
                                 {link.isExternal ? (
-                                    <a 
-                                        href={link.href} 
-                                        target="_blank" 
-                                        rel="noopener noreferrer" 
+                                    <a
+                                        href={link.href}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
                                         className="flex items-center text-gray-400 hover:text-green-400 hover:translate-x-1 duration-200 transition-all"
                                     >
                                         <ChevronRight size={16} className="text-green-600 mr-2 shrink-0" />
                                         <span>{link.name}</span>
                                     </a>
                                 ) : (
-                                    <Link 
-                                        href={link.href} 
+                                    <Link
+                                        href={link.href}
                                         className="flex items-center text-gray-400 hover:text-green-400 hover:translate-x-1 duration-200 transition-all"
                                     >
                                         <ChevronRight size={16} className="text-green-600 mr-2 shrink-0" />

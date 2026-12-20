@@ -8,6 +8,8 @@ import { ICT_TABS, ICT_DEPT_NAME, type DeptInfo } from '@/data/ictData';
 import { deptIcon, pageText } from '@/lib/dept-icons';
 import { Heart, GraduationCap, Briefcase, Users, Eye, Download } from 'lucide-react';
 
+import PresidentCard, { hasPresident, type PresidentInfo } from '@/custom_components/PresidentCard';
+import { MemberLink, useActivityModal } from '@/custom_components/AlumniExtras';
 interface ActivityItem {
     title: string;
     icon?: string | null;
@@ -79,7 +81,11 @@ export default function IctAlumni({ department, alumni, alumniMembers = [] }: Pr
     const title = alumni?.name || `${shortName} Alumni Association`;
     const description = alumni?.description;
     const activities = Array.isArray(alumni?.activities) ? alumni.activities : [];
+    const presidentCard = (alumni as { president?: PresidentInfo | null } | null | undefined)?.president;
+    const president = hasPresident(presidentCard) ? presidentCard : null;
     const committee = Array.isArray(alumni?.committee) ? alumni.committee : [];
+    // Clicking an activity card opens its photos.
+    const activityModal = useActivityModal();
     const jobHolders = alumniMembers.filter(a => a.type !== 'higher_study');
     const higherStudy = alumniMembers.filter(a => a.type === 'higher_study');
 
@@ -96,8 +102,9 @@ export default function IctAlumni({ department, alumni, alumniMembers = [] }: Pr
 
             <main className="flex-grow w-full max-w-screen-xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
                 
-                {/* Introduction */}
-                <div className="max-w-3xl mb-16">
+                {/* Introduction, with the President's photo card beside it */}
+                <div className="mb-16 flex flex-col gap-10 lg:flex-row lg:items-center lg:justify-between">
+                <div className="max-w-3xl">
                     <div className="flex items-center gap-3 mb-4">
                         {alumni?.established && (
                             <span className="inline-block px-3 py-1 bg-emerald-100 text-emerald-800 text-xs font-black uppercase tracking-wider rounded-full">
@@ -116,6 +123,8 @@ export default function IctAlumni({ department, alumni, alumniMembers = [] }: Pr
                             {description}
                         </p>
                     )}
+                </div>
+                {president && <PresidentCard president={president} association={alumni?.name} />}
                 </div>
 
                 {/* Alumni Directory */}
@@ -157,7 +166,7 @@ export default function IctAlumni({ department, alumni, alumniMembers = [] }: Pr
                         {activities.map((act, idx) => {
                             const IconComponent = deptIcon(act.icon, Briefcase);
                             return (
-                                <div key={idx} className="bg-white p-8 rounded-3xl border border-gray-100 shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex flex-col items-center text-center group">
+                                <div key={idx} {...activityModal.cardProps(act)} className="bg-white p-8 rounded-3xl border border-gray-100 shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex flex-col items-center text-center group">
                                     <div className="w-16 h-16 rounded-2xl bg-emerald-50 flex items-center justify-center text-emerald-600 mb-6 group-hover:bg-emerald-600 group-hover:text-white transition-colors duration-300">
                                         <IconComponent size={32} />
                                     </div>
@@ -207,7 +216,7 @@ export default function IctAlumni({ department, alumni, alumniMembers = [] }: Pr
                                         <span className="inline-block px-3 py-1 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-black uppercase tracking-widest mb-2">
                                             {person.role}
                                         </span>
-                                        <h3 className="text-lg font-bold text-gray-900 mb-1">{person.name}</h3>
+                                        <h3 className="text-lg font-bold text-gray-900 mb-1">{person.name}<MemberLink href={(person as { link?: string | null }).link} name={person.name} /></h3>
                                         {person.designation && <p className="text-gray-500 text-sm font-medium">{person.designation}</p>}
                                     </div>
                                 </div>
@@ -234,6 +243,7 @@ export default function IctAlumni({ department, alumni, alumniMembers = [] }: Pr
                 </div>
 
             </main>
+            {activityModal.modal}
             <Footer />
         </div>
     );

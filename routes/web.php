@@ -67,6 +67,8 @@ Route::get('/', function () {
         'notices' => $notices,
         'newsEvents' => $newsEvents,
         'stats' => $stats,
+        // "Important Events" slider (Admin > Home Page Events)
+        'eventSlides' => App\Models\HomeEventSlide::shown()->get(['id', 'image', 'title', 'date_label', 'category', 'badge_color', 'description', 'link']),
     ]);
 })->name('home');
 
@@ -86,6 +88,15 @@ Route::get('/about/accreditation', function () {
 Route::get('/contact-us', function () {
     return Inertia::render('Contact');
 })->name('contact');
+
+// Library e-book catalogue (Wiley, Taylor & Francis title lists)
+Route::get('/facilities/library/e-books', [App\Http\Controllers\LibraryEbookController::class, 'index'])->name('facilities.library.ebooks');
+
+// BAUST Consultancy and Testing Centre (content: resources/js/data/bctcData.ts)
+Route::get('/bctc', fn () => Inertia::render('Bctc/Index'))->name('bctc');
+Route::get('/bctc/rates', fn (\Illuminate\Http\Request $request) => Inertia::render('Bctc/Rates', [
+    'dept' => in_array($request->query('dept'), ['ce', 'me', 'eee'], true) ? $request->query('dept') : null,
+]))->name('bctc.rates');
 
 Route::get('/about/message-from-chief-of-army-staff', function () {
     return Inertia::render('About/MessageFromArmyChief');
@@ -265,11 +276,19 @@ Route::prefix('ce')->group(function() {
 
 // Facilities Pages
 Route::get('/facilities', function () {
-    return Inertia::render('Facilities/Index');
+    // The university psychologist, shown on the Psychological Counseling & Guidance Cell section.
+    // Read from her Admission Office record so edits in the office admin show up here too.
+    $psychologist = App\Models\OfficeMember::where('office', 'admission-office')
+        ->where('name', 'Sabrina Sultana Sinthi')
+        ->where('is_hidden', false)
+        ->first(['name', 'designation', 'photo', 'phone', 'email', 'education']);
+
+    return Inertia::render('Facilities/Index', [
+        'psychologist' => $psychologist,
+    ]);
 })->name('facilities.index');
 
-Route::get('/facilities/library', [App\Http\Controllers\SitePageController::class, 'show'])
-    ->defaults('key', 'library.central-library')->defaults('component', 'Facilities/Library')->name('facilities.library');
+Route::get('/facilities/library', [App\Http\Controllers\LibraryController::class, 'show'])->name('facilities.library');
 
 
 // Counseling & Mental Health Booking (AES-256 encrypted at rest)
@@ -349,6 +368,8 @@ foreach (['dba', 'ais', 'eng', 'as', 'mba', 'ma-elt'] as $deptSlug) {
 
 // IQAC - Institutional Quality Assurance Cell
 Route::get('/iqac', [App\Http\Controllers\IqacController::class, 'index'])->name('iqac');
+Route::get('/iqac/{type}/{slug}', [App\Http\Controllers\IqacController::class, 'show'])
+    ->whereIn('type', ['events', 'notices'])->name('iqac.show');
 
 // Public Relations - News & Events with newspaper coverage, curated by the PRO
 Route::get('/public-relations', [App\Http\Controllers\PublicRelationController::class, 'index'])->name('public-relations');
@@ -383,9 +404,23 @@ foreach (config('legacy-redirects.prefixes', []) as $legacyPrefix => $newUrl) {
 }
 
 Route::middleware(['auth', 'verified'])->group(function () {
+    // My Profile: everyone edits only their own faculty/staff/office profile(s).
+    Route::prefix('my-profile')->name('my-profile.')->group(function () {
+        Route::get('/', [App\Http\Controllers\MyProfileController::class, 'index'])->name('index');
+        Route::get('members/{member}/edit', [App\Http\Controllers\MyProfileController::class, 'editMember'])->name('members.edit');
+        // The profile form sends _method=PUT (it is shared with the admin editor).
+        Route::match(['post', 'put', 'patch'], 'members/{member}', [App\Http\Controllers\MyProfileController::class, 'updateMember'])->name('members.update');
+        Route::post('offices/{officeMember}', [App\Http\Controllers\MyProfileController::class, 'updateOffice'])->name('offices.update');
+    });
+
     Route::get('dashboard', App\Http\Controllers\DashboardController::class)->name('dashboard');
 
     Route::prefix('admin')->name('admin.')->group(function () {
+        // Profile Updates: review the changes people made on My Profile.
+        Route::get('profile-changes', [App\Http\Controllers\Admin\ProfileChangeController::class, 'index'])->name('profile-changes.index');
+        Route::post('profile-changes/{change}/approve', [App\Http\Controllers\Admin\ProfileChangeController::class, 'approve'])->name('profile-changes.approve');
+        Route::post('profile-changes/{change}/reject', [App\Http\Controllers\Admin\ProfileChangeController::class, 'reject'])->name('profile-changes.reject');
+
         // Confidential Psychological Counseling Sessions (strictly restricted to psychologist@baust.edu.bd)
         Route::get('counseling-sessions', [App\Http\Controllers\Admin\CounselingSessionAdminController::class, 'index'])->name('counseling.index');
         Route::patch('counseling-sessions/{session}', [App\Http\Controllers\Admin\CounselingSessionAdminController::class, 'updateStatus'])->name('counseling.update');
@@ -400,7 +435,24 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::match(['post', 'put', 'patch'], 'members/{member}', [App\Http\Controllers\Admin\DepartmentMemberController::class, 'update'])->name('members.update');
             Route::resource('members', App\Http\Controllers\Admin\DepartmentMemberController::class)->except(['update']);
         });
+        // Library e-book catalogue: upload a publisher's Excel title list (super admin, library admin)
+        Route::prefix('library-ebooks')->name('library-ebooks.')->middleware('can:manage-library-ebooks')->group(function () {
+            Route::get('/', [App\Http\Controllers\Admin\LibraryEbookController::class, 'index'])->name('index');
+            Route::post('/', [App\Http\Controllers\Admin\LibraryEbookController::class, 'import'])->name('import');
+            Route::delete('{publisher}', [App\Http\Controllers\Admin\LibraryEbookController::class, 'destroy'])->name('destroy');
+        });
+        // Home page "Important Events" slides (super admin, PRO)
+        Route::prefix('home-events')->name('home-events.')->middleware('can:manage-home-events')->group(function () {
+            Route::get('/', [App\Http\Controllers\Admin\HomeEventSlideController::class, 'index'])->name('index');
+            Route::post('/', [App\Http\Controllers\Admin\HomeEventSlideController::class, 'store'])->name('store');
+            Route::post('reorder', [App\Http\Controllers\Admin\HomeEventSlideController::class, 'reorder'])->name('reorder');
+            Route::post('{slide}', [App\Http\Controllers\Admin\HomeEventSlideController::class, 'update'])->name('update');
+            Route::post('{slide}/toggle', [App\Http\Controllers\Admin\HomeEventSlideController::class, 'toggle'])->name('toggle');
+            Route::delete('{slide}', [App\Http\Controllers\Admin\HomeEventSlideController::class, 'destroy'])->name('destroy');
+        });
+
         Route::middleware('can:manage-notices')->group(function () {
+            Route::post('notices/editor-image', [App\Http\Controllers\Admin\NoticeController::class, 'uploadEditorImage'])->name('notices.editor-image');
             Route::resource('notices', App\Http\Controllers\Admin\NoticeController::class);
             Route::get('notices-archive-register', [App\Http\Controllers\Admin\NoticeController::class, 'archiveRegister'])->name('notices.archive-register');
         });
@@ -424,10 +476,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::get('/', [App\Http\Controllers\Admin\DepartmentController::class, 'index'])->name('index');
             Route::get('{slug}', [App\Http\Controllers\Admin\DepartmentController::class, 'manage'])->name('manage');
             Route::post('{slug}/profile', [App\Http\Controllers\Admin\DepartmentController::class, 'updateProfile'])->name('profile');
+            Route::post('{slug}/menu-visibility', [App\Http\Controllers\Admin\DepartmentController::class, 'updateMenuVisibility'])->name('menu-visibility');
             Route::post('{slug}/collection/{type}', [App\Http\Controllers\Admin\DepartmentController::class, 'storeItem'])->name('items.store');
             Route::post('{slug}/collection/{type}/reorder', [App\Http\Controllers\Admin\DepartmentController::class, 'reorderItems'])->name('items.reorder');
             Route::post('{slug}/collection/{type}/{id}', [App\Http\Controllers\Admin\DepartmentController::class, 'updateItem'])->name('items.update');
             Route::delete('{slug}/collection/{type}/{id}', [App\Http\Controllers\Admin\DepartmentController::class, 'destroyItem'])->name('items.destroy');
+            Route::post('{slug}/alumni-tab', [App\Http\Controllers\Admin\DepartmentController::class, 'saveAlumniTab'])->name('alumni-tab');
         });
 
         // Update requests from any admin to the developer (super admin)
@@ -448,6 +502,15 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::post('{key}/upload', [App\Http\Controllers\Admin\SitePageController::class, 'upload'])->name('upload');
         });
 
+        // User Passwords: the super admin finds an account by email and sets a new password
+        Route::middleware('can:manage-user-passwords')->group(function () {
+            Route::get('user-passwords', [App\Http\Controllers\Admin\UserPasswordController::class, 'index'])->name('user-passwords.index');
+            Route::put('user-passwords/{user}', [App\Http\Controllers\Admin\UserPasswordController::class, 'update'])->name('user-passwords.update');
+        });
+
+        // How many website updates each department has had (Administration admin, super admin)
+        Route::get('department-updates', [App\Http\Controllers\Admin\DepartmentUpdatesController::class, 'index'])->name('department-updates');
+
         // Administrative offices (Office of the Registrar, ...)
         Route::prefix('offices')->name('offices.')->group(function () {
             Route::get('/', [App\Http\Controllers\Admin\OfficeController::class, 'index'])->name('index')->middleware('can:manage-offices');
@@ -457,6 +520,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::post('{office}/members', [App\Http\Controllers\Admin\OfficeController::class, 'storeItem'])->name('members.store');
             Route::post('{office}/members/reorder', [App\Http\Controllers\Admin\OfficeController::class, 'reorderItems'])->name('members.reorder');
             Route::post('{office}/members/{id}', [App\Http\Controllers\Admin\OfficeController::class, 'updateItem'])->name('members.update');
+            Route::post('{office}/members/{id}/visibility', [App\Http\Controllers\Admin\OfficeController::class, 'toggleVisibility'])->name('members.visibility');
             Route::delete('{office}/members/{id}', [App\Http\Controllers\Admin\OfficeController::class, 'destroyItem'])->name('members.destroy');
         });
 

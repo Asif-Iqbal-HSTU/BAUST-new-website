@@ -56,11 +56,18 @@ class HandleInertiaRequests extends Middleware
                 ->take(15)
                 ->get(['id', 'title', 'slug', 'published_at']),
             'siteStats' => fn () => $this->siteStats(),
+            // Hidden items of a department's sub-navigation menu (all department
+            // pages live under /{slug}/...), and whether the viewer may change them.
+            'deptMenu' => fn () => $this->deptMenu($request),
             'auth' => [
                 'user' => $request->user(),
                 // Extra pages a focal point runs besides their own department:
                 // their faculty's Dean's page and the faculty's degree programs.
                 'manages' => fn () => $this->manages($request),
+                // Whether the user has their own faculty/staff/office profile (My Profile menu).
+                'hasProfile' => fn () => (bool) $request->user()?->hasOwnProfiles(),
+                // Profile updates waiting for this reviewer (null = not a reviewer).
+                'pendingProfileChanges' => fn () => $this->pendingProfileChanges($request),
                 // Open update requests: all for the developer, own ones needing a reply for others.
                 'updateRequests' => fn () => $request->user() ? [
                     'open' => $request->user()->isSuperAdmin() ? \App\Models\UpdateRequest::open()->count() : null,
@@ -92,6 +99,39 @@ class HandleInertiaRequests extends Middleware
         return [
             'faculty' => $faculty ? ['id' => $faculty->id, 'slug' => $faculty->slug, 'code' => $faculty->code] : null,
             'programs' => $programs->map(fn ($p) => ['slug' => $p->slug, 'short_name' => $p->short_name])->all(),
+        ];
+    }
+
+    private function pendingProfileChanges(Request $request): ?int
+    {
+        $user = $request->user();
+        if (! $user || $user->isMember()) {
+            return null;
+        }
+        $reviews = $user->isSuperAdmin() || $user->isDeptAdmin() || \App\Models\ProfileChangeRequest::reviewableOffices($user) !== [];
+
+        return $reviews ? \App\Models\ProfileChangeRequest::reviewableBy($user)->pending()->count() : null;
+    }
+
+    /**
+     * @return array{slug: string, hidden: array<string, string>, canManage: bool}|null
+     */
+    private function deptMenu(Request $request): ?array
+    {
+        $slug = $request->segment(1);
+        if ($slug === null || in_array($slug, ['admin', 'dashboard', 'settings'], true)) {
+            return null;
+        }
+
+        $dept = \App\Models\Department::where('slug', $slug)->first(['slug', 'hidden_menus']);
+        if (! $dept) {
+            return null;
+        }
+
+        return [
+            'slug' => $dept->slug,
+            'hidden' => (object) ($dept->hidden_menus ?? []),
+            'canManage' => (bool) $request->user()?->canManageDepartment($dept->slug),
         ];
     }
 

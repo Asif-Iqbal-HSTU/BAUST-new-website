@@ -3,6 +3,7 @@ import { Head } from '@inertiajs/react';
 import Navbar from '@/custom_components/Navbar';
 import Footer from '@/custom_components/Footer';
 import PageHero from '@/custom_components/PageHero';
+import AdmissionDisclaimer from '@/custom_components/AdmissionDisclaimer';
 import { Smartphone, ShieldCheck, Download, ExternalLink, AlertCircle, CheckCircle2, CreditCard } from "lucide-react";
 
 export interface PaymentProcedureContent {
@@ -161,6 +162,7 @@ export default function PaymentProcedure({ content }: { content: PaymentProcedur
             </main>
 
             {/* Footer */}
+            <AdmissionDisclaimer />
             <Footer />
         </div>
     );

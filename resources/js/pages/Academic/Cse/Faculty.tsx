@@ -6,6 +6,7 @@ import PageHero from '@/custom_components/PageHero';
 import DeptSubNav from '@/custom_components/DeptSubNav';
 import { CSE_TABS, CSE_DEPT_NAME, FacultyMember, type DeptInfo } from '@/data/cseData';
 import ProfileModal, { getProfileSlug } from '@/custom_components/ProfileModal';
+import ResearchProfileLinks from '@/custom_components/ResearchProfileLinks';
 
 type CategoryFilter = 'all' | 'professor' | 'associate_professor' | 'assistant_professor' | 'lecturer' | 'teaching_assistant';
 
@@ -72,6 +73,9 @@ function FacultyCard({ member, onClick }: { member: FacultyMember; onClick?: () 
                         </div>
                     )}
                 </div>
+
+                {/* Google Scholar / ResearchGate */}
+                <ResearchProfileLinks member={member} className="w-full pt-2" />
 
                 {/* Education */}
                 {member.education && member.education.length > 0 && (
@@ -231,6 +235,7 @@ export default function CseFaculty({ members, department }: { members: FacultyMe
                                                         </div>
                                                     )}
                                                 </div>
+                                                <ResearchProfileLinks member={headOfDept} className="w-full pt-2" />
                                             </div>
                                         </div>
                                     </div>

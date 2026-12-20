@@ -7,6 +7,7 @@ import DeptSubNav from '@/custom_components/DeptSubNav';
 import { IPE_TABS, IPE_DEPT_NAME } from '@/data/ipeData';
 import { Calendar, ArrowLeft, Download, Newspaper, ExternalLink } from 'lucide-react';
 
+import NoticeMedia, { type NoticeFileItem } from '@/custom_components/NoticeMedia';
 interface Category {
     id: number;
     name: string;
@@ -170,6 +171,7 @@ export default function EventDetail({ event, relatedEvents, department }: Props)
                                         {!event.excerpt && <p className="text-sm">Please refer to the document attachment above for complete details.</p>}
                                     </div>
                                 )}
+                                <NoticeMedia files={(event as { files?: NoticeFileItem[] }).files} />
 
                                 {/* Newspaper Coverage */}
                                 {event.press_coverages && event.press_coverages.length > 0 && (

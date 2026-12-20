@@ -3,19 +3,8 @@ import { Head } from '@inertiajs/react';
 import Navbar from '@/custom_components/Navbar';
 import Footer from '@/custom_components/Footer';
 import PageHero from '@/custom_components/PageHero';
-import { Phone, Mail, GraduationCap } from 'lucide-react';
+import OfficePersonCard, { type OfficeMember as StaffMember } from '@/custom_components/OfficePersonCard';
 import ProfileModal, { getProfileSlug } from '@/custom_components/ProfileModal';
-
-interface StaffMember {
-    id: number;
-    name: string;
-    designation: string | null;
-    photo: string | null;
-    phone: string | null;
-    email: string | null;
-    education?: string[];
-    tier: number;
-}
 
 interface ExtendedStaffMember extends StaffMember {
     department: string;
@@ -30,65 +19,6 @@ interface ExtendedStaffMember extends StaffMember {
 }
 
 interface Office { slug: string; name: string; subtitle: string }
-
-function PersonCard({ member, onClick, featured = false }: { member: StaffMember; onClick?: () => void; featured?: boolean }) {
-    return (
-        <div
-            onClick={onClick}
-            className={`bg-white rounded-2xl shadow-md border border-gray-100 overflow-hidden hover:shadow-xl hover:-translate-y-1 transition-all duration-300 group flex flex-col h-full cursor-pointer ${featured ? 'ring-2 ring-emerald-500/20' : ''}`}
-        >
-            <div className={`h-1 bg-gradient-to-r from-emerald-400 to-green-500 ${featured ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'} transition-opacity`} />
-            <div className="p-5 flex flex-col items-center text-center flex-grow">
-                <div className="relative mb-4">
-                    <div className="absolute -inset-1 rounded-xl bg-gradient-to-br from-emerald-300 to-green-500 opacity-0 group-hover:opacity-25 transition-opacity" />
-                    <img
-                        src={member.photo || `https://ui-avatars.com/api/?name=${encodeURIComponent(member.name)}&background=059669&color=fff&size=160&font-size=0.33`}
-                        alt={member.name}
-                        className={`relative rounded-xl object-cover object-top shadow-sm z-10 bg-gray-50 ${featured ? 'w-40 h-40' : 'w-36 h-36'}`}
-                        onError={(e) => {
-                            e.currentTarget.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(member.name)}&background=059669&color=fff&size=160&font-size=0.33`;
-                        }}
-                    />
-                </div>
-
-                <h3 className="text-[15px] font-bold text-gray-900 leading-snug mb-1">{member.name}</h3>
-                <div className="mb-3">
-                    <span className="inline-block bg-emerald-100 text-emerald-800 text-[10px] font-bold uppercase tracking-widest px-3 py-0.5 rounded-full">
-                        {member.designation}
-                    </span>
-                </div>
-
-                <div className="w-full space-y-1.5 text-left border-t border-gray-100 pt-3 mt-1">
-                    {member.phone && (
-                        <div className="flex items-start gap-2">
-                            <Phone className="w-3.5 h-3.5 text-gray-400 mt-0.5 flex-shrink-0" />
-                            <p className="text-[11px] text-gray-500 break-words whitespace-pre-line">{member.phone}</p>
-                        </div>
-                    )}
-                    {member.email && (
-                        <div className="flex items-start gap-2">
-                            <Mail className="w-3.5 h-3.5 text-gray-400 mt-0.5 flex-shrink-0" />
-                            <p className="text-[11px] text-gray-500 break-words whitespace-pre-line">{member.email}</p>
-                        </div>
-                    )}
-                </div>
-
-                {member.education && member.education.length > 0 && (
-                    <div className="w-full border-t border-gray-100 pt-3 mt-auto">
-                        <div className="flex items-start gap-2">
-                            <GraduationCap className="w-3.5 h-3.5 text-gray-400 mt-0.5 flex-shrink-0" />
-                            <div className="flex flex-col">
-                                {member.education.map((edu, idx) => (
-                                    <p key={idx} className="text-[11px] text-gray-400 leading-relaxed italic text-left">{edu}</p>
-                                ))}
-                            </div>
-                        </div>
-                    </div>
-                )}
-            </div>
-        </div>
-    );
-}
 
 function TierLabel({ children }: { children: React.ReactNode }) {
     return (
@@ -126,6 +56,19 @@ export default function OfficeShow({ office, members }: { office: Office; member
     const thirdTier = tier(3);
     const staff = members.filter((m) => m.tier >= 4);
 
+    // Staff without a section come first, then one group per section in the order the sections first appear.
+    const staffGroups: { section: string | null; members: StaffMember[] }[] = [];
+    for (const m of staff) {
+        const section = m.section?.trim() || null;
+        let group = staffGroups.find((g) => g.section === section);
+        if (!group) {
+            group = { section, members: [] };
+            if (section === null) staffGroups.unshift(group);
+            else staffGroups.push(group);
+        }
+        group.members.push(m);
+    }
+
     React.useEffect(() => {
         const params = new URLSearchParams(window.location.search);
         const profileSlug = params.get('profile');
@@ -157,7 +100,7 @@ export default function OfficeShow({ office, members }: { office: Office; member
                     <section>
                         <TierLabel>Head of Office</TierLabel>
                         <div className="max-w-xs mx-auto">
-                            <PersonCard member={head} featured onClick={() => setSelectedMember(extend(head))} />
+                            <OfficePersonCard member={head} featured onClick={() => setSelectedMember(extend(head))} />
                         </div>
                     </section>
                 )}
@@ -166,7 +109,7 @@ export default function OfficeShow({ office, members }: { office: Office; member
                     <section>
                         <div className="max-w-xs mx-auto grid gap-6">
                             {secondTier.map((m) => (
-                                <PersonCard key={m.id} member={m} featured onClick={() => setSelectedMember(extend(m))} />
+                                <OfficePersonCard key={m.id} member={m} featured onClick={() => setSelectedMember(extend(m))} />
                             ))}
                         </div>
                     </section>
@@ -177,22 +120,26 @@ export default function OfficeShow({ office, members }: { office: Office; member
                         <TierLabel>Directorate &amp; Deputies</TierLabel>
                         <div className="max-w-5xl mx-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
                             {thirdTier.map((m) => (
-                                <PersonCard key={m.id} member={m} onClick={() => setSelectedMember(extend(m))} />
+                                <OfficePersonCard key={m.id} member={m} onClick={() => setSelectedMember(extend(m))} />
                             ))}
                         </div>
                     </section>
                 )}
 
-                {staff.length > 0 && (
-                    <section>
-                        {(head || thirdTier.length > 0) && <TierLabel>Officers &amp; Staff</TierLabel>}
+                {staffGroups.map((group) => (
+                    <section key={group.section ?? ''}>
+                        {group.section ? (
+                            <TierLabel>{group.section}</TierLabel>
+                        ) : (
+                            (head || thirdTier.length > 0) && <TierLabel>Officers &amp; Staff</TierLabel>
+                        )}
                         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-                            {staff.map((m) => (
-                                <PersonCard key={m.id} member={m} onClick={() => setSelectedMember(extend(m))} />
+                            {group.members.map((m) => (
+                                <OfficePersonCard key={m.id} member={m} onClick={() => setSelectedMember(extend(m))} />
                             ))}
                         </div>
                     </section>
-                )}
+                ))}
             </main>
 
             <Footer />

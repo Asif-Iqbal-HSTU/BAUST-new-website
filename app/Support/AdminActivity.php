@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Models\Department;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
 
@@ -19,7 +20,10 @@ class AdminActivity
 
     private const MAX_VALUE_LENGTH = 300;
 
-    /** @var list<array{action: string, model: string, id: mixed, label: ?string, fields: list<array{field: string, old: ?string, new: ?string}>}> */
+    /** Models whose changes are never logged for the updates dashboard (confidential or account data). */
+    private const NOT_LOGGED = ['CounselingSession', 'User', 'UserLoginEmail'];
+
+    /** @var list<array{action: string, model: string, id: mixed, label: ?string, area: ?array{type: string, key: ?string}, loggable: bool, fields: list<array{field: string, old: ?string, new: ?string}>}> */
     private array $changes = [];
 
     public function record(string $action, Model $model): void
@@ -39,6 +43,8 @@ class AdminActivity
             'model' => Str::headline(class_basename($model)),
             'id' => $model->getKey(),
             'label' => $this->label($model),
+            'area' => $this->area($model),
+            'loggable' => ! in_array(class_basename($model), self::NOT_LOGGED, true),
             'fields' => $fields,
         ];
     }
@@ -46,6 +52,12 @@ class AdminActivity
     public function changes(): array
     {
         return $this->changes;
+    }
+
+    /** Forget the collected changes once the request that made them has been reported. */
+    public function flush(): void
+    {
+        $this->changes = [];
     }
 
     private function updatedFields(Model $model): array
@@ -94,6 +106,31 @@ class AdminActivity
         $text = trim(preg_replace('/\s+/', ' ', strip_tags(html_entity_decode((string) $raw))));
 
         return Str::limit($text, self::MAX_VALUE_LENGTH);
+    }
+
+    /** Which part of the website a change belongs to: a department, an office, a section, ... */
+    private function area(Model $model): ?array
+    {
+        $a = $model->getAttributes();
+
+        if ($model instanceof Department) {
+            return ['type' => 'department', 'key' => $a['slug'] ?? null];
+        }
+        if (! empty($a['department']) && is_string($a['department'])) {
+            return ['type' => 'department', 'key' => $a['department']];
+        }
+        if (! empty($a['department_id'])) {
+            return ['type' => 'department', 'key' => Department::whereKey($a['department_id'])->value('slug')];
+        }
+        if (! empty($a['office']) && is_string($a['office'])) {
+            return ['type' => 'office', 'key' => $a['office']];
+        }
+
+        return match (class_basename($model)) {
+            'SitePage' => ['type' => 'section', 'key' => $a['section'] ?? null],
+            'Notice', 'NoticeCoverage' => ['type' => 'notices', 'key' => null],
+            default => str_starts_with(class_basename($model), 'Iqac') ? ['type' => 'iqac', 'key' => null] : null,
+        };
     }
 
     private function label(Model $model): ?string

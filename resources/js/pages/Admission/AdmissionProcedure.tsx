@@ -3,6 +3,7 @@ import { Head } from '@inertiajs/react';
 import Navbar from '@/custom_components/Navbar';
 import Footer from '@/custom_components/Footer';
 import PageHero from '@/custom_components/PageHero';
+import AdmissionDisclaimer from '@/custom_components/AdmissionDisclaimer';
 import { ClipboardCheck, FileText, Users, Stethoscope, ShieldCheck, AlertTriangle, ArrowRightCircle, ExternalLink, CheckCircle2 } from "lucide-react";
 
 export interface AdmissionProcedureContent {
@@ -188,6 +189,7 @@ export default function AdmissionProcedure({ content }: { content: AdmissionProc
             </main>
 
             {/* Footer */}
+            <AdmissionDisclaimer />
             <Footer />
         </div>
     );

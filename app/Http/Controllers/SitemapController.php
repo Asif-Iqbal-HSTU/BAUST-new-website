@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
 
-/** sitemap.xml: every public page, department lab/club page and published notice. */
+/** sitemap.xml: every public page, department lab/club page, published notice and IQAC event/notice page. */
 class SitemapController extends Controller
 {
     /** Paths that are not public pages. */
@@ -74,6 +74,11 @@ class SitemapController extends Controller
             ->where('slug', '!=', '')->whereNotNull('slug')
             ->latest('published_at')->select(['slug', 'updated_at', 'published_at'])
             ->each(fn ($n) => $add("/archive/notices/{$n->slug}", $n->updated_at ?? $n->published_at, '0.5'));
+
+        // IQAC event and notice pages
+        foreach (['events' => \App\Models\IqacEvent::class, 'notices' => \App\Models\IqacNotice::class] as $type => $model) {
+            $model::whereNotNull('slug')->get(['slug', 'updated_at'])->each(fn ($i) => $add("/iqac/{$type}/{$i->slug}", $i->updated_at, '0.5'));
+        }
 
         $out = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'];
         foreach ($urls as $u) {

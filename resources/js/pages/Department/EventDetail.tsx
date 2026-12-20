@@ -4,6 +4,7 @@ import DeptPageShell from '@/custom_components/DeptPageShell';
 import { DeptPageProps, deptBase, deptShort } from '@/data/departmentData';
 import { Calendar, ArrowLeft, Download, Newspaper, ExternalLink } from 'lucide-react';
 
+import NoticeMedia, { type NoticeFileItem } from '@/custom_components/NoticeMedia';
 interface Category {
     id: number;
     name: string;
@@ -158,6 +159,7 @@ export default function DepartmentEventDetail({ event, relatedEvents, department
                                         {!event.excerpt && <p className="text-sm">Please refer to the document attachment above for complete details.</p>}
                                     </div>
                                 )}
+                                <NoticeMedia files={(event as { files?: NoticeFileItem[] }).files} />
 
                                 {/* Newspaper Coverage */}
                                 {event.press_coverages && event.press_coverages.length > 0 && (

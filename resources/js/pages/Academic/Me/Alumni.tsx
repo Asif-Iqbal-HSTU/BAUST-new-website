@@ -8,6 +8,8 @@ import { ME_TABS, ME_DEPT_NAME } from '@/data/meData';
 import { GraduationCap, Building, FileText, Award, Briefcase, CheckCircle } from 'lucide-react';
 import { deptIcon, pageText } from '@/lib/dept-icons';
 
+import PresidentCard, { hasPresident, type PresidentInfo } from '@/custom_components/PresidentCard';
+import { MemberLink, useActivityModal } from '@/custom_components/AlumniExtras';
 interface CommitteeMember {
     role?: string | null;
     name?: string | null;
@@ -84,7 +86,11 @@ export default function MeAlumni({ department, alumni, alumniMembers = [] }: Pro
     const activities = (Array.isArray(alumni?.activities) ? alumni.activities : [])
         .map((act) => (typeof act === 'string' ? { title: act } : act) as SocietyActivity)
         .filter((act) => act?.title || act?.description);
+    const presidentCard = (alumni as { president?: PresidentInfo | null } | null | undefined)?.president;
+    const president = hasPresident(presidentCard) ? presidentCard : null;
     const committee = Array.isArray(alumni?.committee) ? alumni.committee : [];
+    // Clicking an activity card opens its photos.
+    const activityModal = useActivityModal();
     const description = alumni?.description || '';
     const intro = pageText(department, 'alumni_intro', `Through regular seminars, mock interview drives, industrial workshops, and technical mentoring networks, the ${shortName} Alumni Network plays a vital role in preparing current students for graduation.`);
 
@@ -111,7 +117,8 @@ export default function MeAlumni({ department, alumni, alumniMembers = [] }: Pro
                     <div className="h-2 w-full bg-gradient-to-r from-emerald-500 via-green-400 to-emerald-600" />
                     <div className="p-8 lg:p-12">
                         
-                        <div className="flex items-center gap-3 mb-6">
+                        <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+                        <div className="flex items-center gap-3">
                             <div className="w-12 h-12 rounded-xl bg-emerald-100 flex items-center justify-center text-emerald-700 flex-shrink-0">
                                 <GraduationCap className="w-6 h-6" />
                             </div>
@@ -121,6 +128,8 @@ export default function MeAlumni({ department, alumni, alumniMembers = [] }: Pro
                                     {[department?.name, alumni?.member_count, alumni?.established].filter(Boolean).join(' · ')}
                                 </p>
                             </div>
+                        </div>
+                            {president && <PresidentCard president={president} variant="mini" />}
                         </div>
 
                         <div className={`grid grid-cols-1 ${activities.length > 0 ? 'md:grid-cols-2' : ''} gap-8 items-start mb-10`}>
@@ -153,7 +162,7 @@ export default function MeAlumni({ department, alumni, alumniMembers = [] }: Pro
                                     {activities.map((act, idx) => {
                                         const Icon = act.icon ? deptIcon(act.icon, CheckCircle) : null;
                                         return (
-                                            <div key={idx} className="flex items-start gap-3">
+                                            <div key={idx} {...activityModal.cardProps(act)} className="flex items-start gap-3">
                                                 {Icon ? (
                                                     <Icon size={16} className="text-emerald-600 mt-0.5 flex-shrink-0" />
                                                 ) : (
@@ -189,7 +198,7 @@ export default function MeAlumni({ department, alumni, alumniMembers = [] }: Pro
                                             )}
                                             <div>
                                                 {member.role && <p className="text-xs font-bold uppercase tracking-wider text-emerald-700">{member.role}</p>}
-                                                <p className="text-sm font-semibold text-gray-900">{member.name}</p>
+                                                <p className="text-sm font-semibold text-gray-900">{member.name}<MemberLink href={(member as { link?: string | null }).link} name={member.name} /></p>
                                                 {member.designation && <p className="text-xs text-gray-500">{member.designation}</p>}
                                             </div>
                                         </div>
@@ -216,6 +225,7 @@ export default function MeAlumni({ department, alumni, alumniMembers = [] }: Pro
                     </section>
                 ))}
             </main>
+            {activityModal.modal}
             <Footer />
         </div>
     );

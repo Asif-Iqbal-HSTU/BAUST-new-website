@@ -17,8 +17,24 @@ import {
     Users,
     Target,
     FileText,
-    Globe
+    Globe,
+    ListTree
 } from 'lucide-react';
+import DeptMenuManager from '@/custom_components/DeptMenuManager';
+import { type MenuTab } from '@/lib/deptMenu';
+import { CSE_TABS } from '@/data/cseData';
+import { CE_TABS } from '@/data/ceData';
+import { DBA_TABS } from '@/data/dbaData';
+import { EEE_TABS } from '@/data/eeeData';
+import { ICT_TABS } from '@/data/ictData';
+import { IPE_TABS } from '@/data/ipeData';
+import { ME_TABS } from '@/data/meData';
+
+import AlumniTab from '@/components/admin/alumni-tab';
+/** Menus of the departments with hand-built pages (the others come from the server as `menuTabs`). */
+const CUSTOM_DEPT_TABS: Record<string, MenuTab[]> = {
+    cse: CSE_TABS, ce: CE_TABS, dba: DBA_TABS, eee: EEE_TABS, ict: ICT_TABS, ipe: IPE_TABS, me: ME_TABS,
+};
 
 interface Item { id: number; [k: string]: unknown }
 interface Dept {
@@ -39,6 +55,8 @@ interface Dept {
     accreditation_title?: string | null;
     accreditation_text?: string | null;
     page_texts?: Record<string, string> | null;
+    /** Sub-navigation menu items hidden by the department admin: {menu key => label}. */
+    hidden_menus?: Record<string, string> | null;
 }
 
 interface Props {
@@ -61,6 +79,8 @@ interface Props {
     iconOptions: string[];
     /** Current default text per page-text key used by this department's pages. */
     pageTextDefaults?: Record<string, string>;
+    /** The department's sub-navigation menu (null for departments with hand-built pages). */
+    menuTabs?: MenuTab[] | null;
 }
 
 const PAGE_TEXT_LABELS: Record<string, string> = {
@@ -94,7 +114,9 @@ const lbl = 'mb-1 block text-xs font-semibold text-neutral-600 dark:text-neutral
 type FieldDef = {
     key: string;
     label: string;
-    type: 'text' | 'textarea' | 'number' | 'select' | 'image' | 'file' | 'images';
+    type: 'text' | 'textarea' | 'number' | 'select' | 'image' | 'file' | 'images' | 'hidden';
+    /** For `hidden` fields: the value always submitted (e.g. a category this form is for). */
+    fixed?: string;
     /** Plain values, or value/label pairs (e.g. a laboratory id shown by its name). */
     options?: (string | { value: string | number; label: string })[];
     /** Suggestions offered while typing in a text field. */
@@ -126,6 +148,10 @@ function Field({ def, value, iconOptions }: { def: FieldDef; value?: unknown; ic
         }).join('\n');
     } else if (value !== undefined && value !== null) {
         v = String(value);
+    }
+
+    if (def.type === 'hidden') {
+        return <input type="hidden" name={def.key} value={def.fixed ?? v} />;
     }
 
     if (def.type === 'images') {
@@ -432,11 +458,12 @@ export default function Manage({
     labPeople = [],
     memberOptions = [],
     iconOptions,
-    pageTextDefaults = {}
+    pageTextDefaults = {},
+    menuTabs = null
 }: Props) {
     const { auth } = usePage<SharedData>().props;
     const role = (auth?.user as { role?: string } | undefined)?.role;
-    const [activeTab, setActiveTab] = useState<'profile' | 'slides_stats' | 'curricula' | 'laboratories' | 'achievements' | 'societies' | 'obes' | 'online_resources' | 'researches' | 'student_voices' | 'galleries' | 'alumni'>('profile');
+    const [activeTab, setActiveTab] = useState<'profile' | 'slides_stats' | 'curricula' | 'laboratories' | 'achievements' | 'societies' | 'obes' | 'online_resources' | 'researches' | 'student_voices' | 'galleries' | 'alumni' | 'menu'>('profile');
     const [toast, setToast] = useState<string | null>(null);
 
     const flash = (m: string) => {
@@ -459,19 +486,25 @@ export default function Manage({
         { title: d.short_name, href: `/admin/departments/${d.slug}` },
     ];
 
+    // Alumni associations are stored with the clubs and societies (type "alumni") but are
+    // managed under the Alumni tab, next to the alumni list.
+    const alumniAssociations = societies.filter((s) => s.type === 'alumni');
+    const clubs = societies.filter((s) => s.type !== 'alumni');
+
     const tabs = [
         { id: 'profile', label: 'Profile & Info', icon: Building2 },
         { id: 'slides_stats', label: 'Slider & Highlights', icon: Layers },
         { id: 'curricula', label: `Curricula (${curricula.length})`, icon: BookOpen },
         { id: 'laboratories', label: `Laboratories (${laboratories.length})`, icon: Cpu },
         { id: 'achievements', label: `Achievements (${achievements.length})`, icon: Trophy },
-        { id: 'societies', label: `Clubs & Societies (${societies.length})`, icon: Users },
+        { id: 'societies', label: `Clubs & Societies (${clubs.length})`, icon: Users },
         { id: 'obes', label: `OBE / PEO / PLO (${obes.length})`, icon: Target },
         { id: 'online_resources', label: `Online Resources (${onlineResources.length})`, icon: Globe },
         { id: 'researches', label: `Research & Thesis (${researches.length})`, icon: BookOpen },
         { id: 'student_voices', label: `Student Voices (${studentVoices.length})`, icon: Users },
         { id: 'galleries', label: `Photos & Videos (${galleries.length})`, icon: Trophy },
-        { id: 'alumni', label: `Alumni Info (${alumni.length})`, icon: Users },
+        { id: 'alumni', label: `Alumni (${alumniAssociations.length + alumni.length})`, icon: Users },
+        { id: 'menu', label: `Menu${Object.keys(d.hidden_menus ?? {}).length ? ` (${Object.keys(d.hidden_menus ?? {}).length} hidden)` : ''}`, icon: ListTree },
     ] as const;
 
     return (
@@ -528,7 +561,23 @@ export default function Manage({
                     })}
                 </div>
 
-                <PageTextsCard dept={d} keys={TAB_TEXT_KEYS[activeTab] ?? []} defaults={pageTextDefaults} done={flash} />
+                {/* The Alumni tab saves its texts with everything else on it, through its own Save button. */}
+                {activeTab !== 'alumni' && <PageTextsCard dept={d} keys={TAB_TEXT_KEYS[activeTab] ?? []} defaults={pageTextDefaults} done={flash} />}
+
+                {/* Menu: hide / unhide items of the department's sub-navigation */}
+                {activeTab === 'menu' && (
+                    <Card title="Department menu — hide or unhide items">
+                        <p className="mb-4 text-sm text-neutral-500">
+                            Hidden items disappear from the menu bar on the department website for all visitors.
+                            The pages are not deleted, and you can unhide an item at any time. You can also do this
+                            from the website itself: while logged in, open any page of the department and use the
+                            <span className="font-semibold"> Hide / unhide menus</span> button at the end of the menu bar.
+                        </p>
+                        <div className="rounded-xl border border-neutral-200 bg-white px-4 dark:border-neutral-800">
+                            <DeptMenuManager slug={d.slug} tabs={menuTabs ?? CUSTOM_DEPT_TABS[d.slug] ?? []} hidden={d.hidden_menus ?? {}} />
+                        </div>
+                    </Card>
+                )}
 
                 {/* Tab 1: Profile */}
                 {activeTab === 'profile' && (
@@ -712,18 +761,18 @@ export default function Manage({
                 {/* Tab 6: Clubs & Societies */}
                 {activeTab === 'societies' && (
                     <Collection
-                        title="Clubs & Alumni Societies"
+                        title="Clubs & Societies"
                         slug={d.slug}
                         type="societies"
                         toggle
-                        items={societies}
+                        items={clubs}
                         iconOptions={iconOptions}
                         done={flash}
                         describe={(i) => `${i.name} (${i.type})`}
                         fields={[
                             { key: 'name', label: 'Society / Club Name', type: 'text' },
                             { key: 'slug', label: 'Slug (e.g. cse-society)', type: 'text' },
-                            { key: 'type', label: 'Category', type: 'select', options: ['society', 'club', 'alumni'] },
+                            { key: 'type', label: 'Category', type: 'select', options: ['society', 'club'] },
                             { key: 'member_count', label: 'Member Count (e.g. 500+ Members)', type: 'text' },
                             { key: 'established', label: 'Established Year (e.g. Est. 2015)', type: 'text' },
                             { key: 'description', label: 'About Society', type: 'textarea' },
@@ -846,25 +895,15 @@ export default function Manage({
                 )}
 
                 {/* Tab 12: Alumni Information */}
+                {/* Texts, the alumni association and the alumni list: one form, one floating Save. */}
                 {activeTab === 'alumni' && (
-                    <Collection
-                        title="Alumni Information (Job Holders & Higher Studies)"
-                        slug={d.slug}
-                        type="alumni"
-                        toggle
-                        items={alumni}
-                        iconOptions={iconOptions}
-                        done={flash}
-                        describe={(i) => `[${(i.type as string) === 'higher_study' ? 'Higher Study' : 'Job Holder'}] ${i.name} (${i.batch || ''})`}
-                        fields={[
-                            { key: 'type', label: 'Type', type: 'select', options: ['job_holder', 'higher_study'] },
-                            { key: 'name', label: 'Alumnus Full Name', type: 'text' },
-                            { key: 'batch', label: 'Batch (e.g. 10th, 11th)', type: 'text' },
-                            { key: 'passing_year', label: 'Passing / Graduation Year (e.g. 2024)', type: 'text' },
-                            { key: 'designation', label: 'Position / Degree', type: 'text', hint: 'Job title (e.g. BOQ Coordinator) OR degree (e.g. MSc in CE)' },
-                            { key: 'organization', label: 'Organization / Institution', type: 'text', hint: 'Company (e.g. Maam Intl) OR university (e.g. KUET)' },
-                            { key: 'image', label: 'Photo', type: 'image' }
-                        ]}
+                    <AlumniTab
+                        dept={d}
+                        textKeys={(TAB_TEXT_KEYS.alumni ?? []).filter((k) => k in pageTextDefaults)}
+                        textDefaults={pageTextDefaults}
+                        textLabels={PAGE_TEXT_LABELS}
+                        associations={alumniAssociations}
+                        alumni={alumni}
                     />
                 )}
             </div>

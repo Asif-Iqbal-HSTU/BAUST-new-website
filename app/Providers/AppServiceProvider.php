@@ -36,6 +36,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('manage-iqac', fn (User $user) => $user->canManageIqac());
         Gate::define('manage-departments', fn (User $user) => $user->isSuperAdmin() || $user->isDeptAdmin());
         Gate::define('manage-faculties', fn (User $user) => $user->isSuperAdmin());
+        Gate::define('manage-user-passwords', fn (User $user) => $user->isSuperAdmin());
         // Office staff lists: see User::canManageOffice (the office index is for
         // the super admin and the Administration admin).
         Gate::define('manage-offices', fn (User $user, ?string $office = null) => $office === null
@@ -44,6 +45,9 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('manage-site-pages', fn (User $user) => $user->managedSections() !== [] || $user->managedPageKeys() !== []);
         Gate::define('manage-members', fn (User $user) => $user->isSuperAdmin() || $user->isDeptAdmin());
         Gate::define('manage-notices', fn (User $user) => $user->isSuperAdmin() || $user->isDeptAdmin() || $user->isPro() || $user->isAdmissionAdmin());
+        // Home page "Important Events" slides
+        Gate::define('manage-home-events', fn (User $user) => $user->isSuperAdmin() || $user->isPro());
+        Gate::define('manage-library-ebooks', fn (User $user) => $user->isSuperAdmin() || $user->role === 'library_admin');
         Gate::define('submit-media-request', fn (User $user) => $user->canSubmitMediaRequest());
         Gate::define('manage-media-requests', fn (User $user) => $user->canManageMediaRequests());
     }

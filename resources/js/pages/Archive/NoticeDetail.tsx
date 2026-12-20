@@ -4,6 +4,7 @@ import Navbar from '@/custom_components/Navbar';
 import Footer from '@/custom_components/Footer';
 import PageHero from '@/custom_components/PageHero';
 
+import NoticeMedia, { type NoticeFileItem } from '@/custom_components/NoticeMedia';
 interface Category {
     id: number;
     name: string;
@@ -178,6 +179,7 @@ export default function NoticeDetail({ notice, relatedNotices }: Props) {
                                         )}
                                     </div>
                                 )}
+                                <NoticeMedia files={(notice as { files?: NoticeFileItem[] }).files} />
                                 {/* Newspaper Coverage */}
                                 {notice.press_coverages && notice.press_coverages.length > 0 && (
                                     <div className="mt-10 pt-8 border-t border-gray-100">

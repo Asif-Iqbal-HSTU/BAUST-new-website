@@ -11,8 +11,10 @@ use App\Models\IqacQaArea;
 use App\Models\IqacSetting;
 use App\Models\IqacSlide;
 use App\Models\IqacStat;
+use App\Support\NoticeImage;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
 
 class IqacController extends Controller
@@ -50,17 +52,25 @@ class IqacController extends Controller
                     'role' => 'required|string|max:255',
                     'affiliation' => 'nullable|string|max:255',
                     'credentials' => 'nullable|string|max:500',
+                    'mobile' => 'nullable|string|max:50',
+                    'email' => 'nullable|email|max:255',
                     'is_lead' => 'boolean',
                     'order' => 'nullable|integer',
                 ],
             ],
             'events' => [
                 'model' => IqacEvent::class,
-                'rules' => ['date_label' => 'nullable|string|max:100', 'title' => 'required|string|max:255', 'order' => 'nullable|integer'],
+                'image' => 'image',
+                'photos' => true,
+                'newest_first' => true,
+                'attachment' => 'attachment',
+                'rules' => ['date_label' => 'nullable|string|max:100', 'title' => 'required|string|max:255', 'body' => 'nullable|string', 'order' => 'nullable|integer'],
             ],
             'notices' => [
                 'model' => IqacNotice::class,
-                'rules' => ['text' => 'required|string|max:500', 'order' => 'nullable|integer'],
+                'image' => 'image',
+                'attachment' => 'attachment',
+                'rules' => ['text' => 'required|string|max:500', 'date_label' => 'nullable|string|max:100', 'body' => 'nullable|string', 'order' => 'nullable|integer'],
             ],
         ];
     }
@@ -135,8 +145,16 @@ class IqacController extends Controller
     {
         $config = $this->configFor($type);
         $data = $this->validateItem($request, $config);
-        $data['order'] ??= (int) $config['model']::max('order') + 1;
         $this->applyImage($request, $config, $data, null);
+        $this->applyAttachment($request, $config, $data, null);
+        $this->applyPhotos($request, $config, $data, null);
+
+        if (! isset($data['order']) && ! empty($config['newest_first'])) {
+            // Events are listed newest first: a new one goes to the top.
+            $config['model']::query()->increment('order');
+            $data['order'] = 0;
+        }
+        $data['order'] ??= (int) $config['model']::max('order') + 1;
 
         $config['model']::create($data);
 
@@ -149,6 +167,8 @@ class IqacController extends Controller
         $item = $config['model']::findOrFail($id);
         $data = $this->validateItem($request, $config);
         $this->applyImage($request, $config, $data, $item);
+        $this->applyAttachment($request, $config, $data, $item);
+        $this->applyPhotos($request, $config, $data, $item);
 
         $item->update($data);
 
@@ -192,11 +212,26 @@ class IqacController extends Controller
         if (! empty($config['image'])) {
             $rules[$config['image'].'_file'] = 'nullable|image|max:2048';
             $rules[$config['image'].'_url'] = 'nullable|string|max:500';
+            $rules[$config['image'].'_remove'] = 'nullable|boolean';
+        }
+        if (! empty($config['attachment'])) {
+            $rules[$config['attachment'].'_file'] = 'nullable|file|max:30720|mimes:pdf,doc,docx,xls,xlsx,ppt,pptx,jpg,jpeg,png,webp,zip';
+            $rules[$config['attachment'].'_remove'] = 'nullable|boolean';
+        }
+        if (! empty($config['photos'])) {
+            $rules['photos_files'] = 'nullable|array|max:40';
+            $rules['photos_files.*'] = 'image|max:10240';
+            $rules['photos_remove'] = 'nullable|array';
+            $rules['photos_remove.*'] = 'string';
         }
         $validated = $request->validate($rules);
+        unset($validated['photos_files'], $validated['photos_remove']);
+        if (! empty($config['attachment'])) {
+            unset($validated[$config['attachment'].'_file'], $validated[$config['attachment'].'_remove']);
+        }
         // Strip image helper keys — they are handled separately.
         if (! empty($config['image'])) {
-            unset($validated[$config['image'].'_file'], $validated[$config['image'].'_url']);
+            unset($validated[$config['image'].'_file'], $validated[$config['image'].'_url'], $validated[$config['image'].'_remove']);
         }
         if (array_key_exists('is_lead', $config['rules'])) {
             $validated['is_lead'] = $request->boolean('is_lead');
@@ -206,6 +241,42 @@ class IqacController extends Controller
         }
 
         return $validated;
+    }
+
+    /**
+     * The photo gallery of an event: keeps the current photos except those ticked
+     * for removal, then adds the uploaded ones (scaled down to at most 1600 px).
+     */
+    private function applyPhotos(Request $request, array $config, array &$data, $existing): void
+    {
+        if (empty($config['photos'])) {
+            return;
+        }
+        $remove = (array) $request->input('photos_remove', []);
+        $photos = array_values(array_filter((array) ($existing?->photos ?? []), fn ($p) => ! in_array($p, $remove, true)));
+        foreach ((array) $request->file('photos_files', []) as $file) {
+            $photos[] = NoticeImage::store($file, 'iqac/events')['path'];
+        }
+        $data['photos'] = $photos;
+    }
+
+    /** An uploaded document (PDF, Word, …) for an item's page; kept on update unless replaced or removed. */
+    private function applyAttachment(Request $request, array $config, array &$data, $existing): void
+    {
+        if (empty($config['attachment'])) {
+            return;
+        }
+        $field = $config['attachment'];
+
+        if ($request->hasFile($field.'_file')) {
+            $file = $request->file($field.'_file');
+            $stored = $file->storeAs('iqac/files', Str::random(8).'-'.Str::slug(pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME)).'.'.$file->getClientOriginalExtension(), 'public');
+            $data[$field] = '/storage/'.$stored;
+        } elseif ($request->boolean($field.'_remove')) {
+            $data[$field] = null;
+        } else {
+            $data[$field] = $existing?->{$field};
+        }
     }
 
     /** Resolve the image field from an uploaded file or URL; keep existing on update. */
@@ -221,6 +292,8 @@ class IqacController extends Controller
             $data[$field] = '/storage/'.$stored;
         } elseif ($request->filled($field.'_url')) {
             $data[$field] = $request->input($field.'_url');
+        } elseif ($request->boolean($field.'_remove')) {
+            $data[$field] = null;
         } elseif ($existing) {
             $data[$field] = $existing->{$field}; // unchanged
         } else {

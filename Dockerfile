@@ -67,6 +67,7 @@ RUN { \
     && { \
         echo 'upload_max_filesize=64M'; \
         echo 'post_max_size=100M'; \
+        echo 'max_file_uploads=50'; \
         echo 'memory_limit=256M'; \
         echo 'max_execution_time=600'; \
         echo 'max_input_time=600'; \

@@ -65,19 +65,101 @@
         "membership": {
             "badge": "Access & Enrollment",
             "heading": "Library Membership Procedure",
-            "description": "Becoming a member of the BAUST Central Library allows you to borrow physical resources, access digital e-resource kiosks, and utilize the study cubicles.",
+            "description": "Eligible students, faculty members, and authorized university personnel can become members of the BAUST Central Library by following the steps below.",
             "steps": [
                 {
-                    "title": "Automatic Registration",
-                    "description": "All students, faculty members, and officers are automatically registered upon admission or onboarding by the library administration."
+                    "title": "Visit the Library Website",
+                    "description": "Visit the official BAUST Central Library website: https://library.baust.edu.bd",
+                    "details": []
                 },
                 {
-                    "title": "Semester Course Validation",
-                    "description": "Student library membership validity is dynamically extended each semester, dependent upon valid registration of academic courses."
+                    "title": "Complete Online Registration",
+                    "description": "Click on the Register menu and fill in the registration form with the required information. Then click Submit.",
+                    "details": []
                 },
                 {
-                    "title": "University Smart Card ID",
-                    "description": "Smart Cards serve as the official library barcode access key. Borrowing requires verification at the circulation counter."
+                    "title": "Verify Your Email Address",
+                    "description": "Check your registered email inbox for the confirmation link. Click the link to verify your email address and complete the online registration process.",
+                    "details": []
+                },
+                {
+                    "title": "Submit Your Photograph",
+                    "description": "Email a recent passport-size photograph in university uniform to baust.library@gmail.com with the following specifications:",
+                    "details": [
+                        "Size: 200 × 300 pixels",
+                        "Format: JPEG",
+                        "Required details in the email: Full Name, Department, and Student/Staff ID"
+                    ]
+                },
+                {
+                    "title": "Membership Processing",
+                    "description": "The Library will process your submitted information and photograph according to its membership procedures.",
+                    "details": []
+                }
+            ],
+            "note_title": "Important",
+            "note_text": "Online registration and email verification are required. Please ensure that all information is accurate and your photograph meets the specified requirements.",
+            "flowchart_label": "Membership Procedure Flowchart",
+            "flowchart_phases": [
+                {
+                    "title": "Register Online",
+                    "steps": [
+                        {
+                            "label": "Visit BAUST Central Library Website",
+                            "link": "https://library.baust.edu.bd"
+                        },
+                        {
+                            "label": "Click Register",
+                            "link": ""
+                        },
+                        {
+                            "label": "Fill in Registration Form",
+                            "link": ""
+                        },
+                        {
+                            "label": "Click Submit",
+                            "link": ""
+                        }
+                    ]
+                },
+                {
+                    "title": "Verify Email",
+                    "steps": [
+                        {
+                            "label": "Receive Confirmation Email",
+                            "link": ""
+                        },
+                        {
+                            "label": "Click Email Verification Link",
+                            "link": ""
+                        }
+                    ]
+                },
+                {
+                    "title": "Send Photograph",
+                    "steps": [
+                        {
+                            "label": "Send Photograph by Email",
+                            "link": ""
+                        },
+                        {
+                            "label": "Include Name, Department and ID",
+                            "link": ""
+                        }
+                    ]
+                },
+                {
+                    "title": "Processing",
+                    "steps": [
+                        {
+                            "label": "Library Processes Membership",
+                            "link": ""
+                        },
+                        {
+                            "label": "Membership Processing Completed",
+                            "link": ""
+                        }
+                    ]
                 }
             ],
             "account_title": "Library Database Account",
@@ -102,10 +184,16 @@
             "badge": "Digital Consortium",
             "heading": "Access Electronic & Online Databases",
             "description": "To support advanced research, graduation projects, and course preparation, BAUST provides high-speed terminal connections to global electronic journals, databases, and library consortia. E-resource access is configured via campus IP addresses, allowing automatic authorization when browsing within the university network.",
+            "ugc_ebooks_title": "UGC-BdREN Ebooks",
+            "ugc_ebooks": [
+                { "name": "Wiley", "url": "https://wiley.mindtickle.com/room/5d427031-3018-4732-9282-b43154a0f529" },
+                { "name": "Taylor and Francis", "url": "https://www.taylorfrancis.com/" },
+                { "name": "Springer Nature", "url": "" }
+            ],
             "wiley_title": "Wiley UGC Consortium E-Books",
             "wiley_text": "BAUST Library subscribes to **3,500 Wiley online e-books** in perpetual mode (lifetime access) covering life, health, physical sciences, social sciences, and the humanities through the UDL Consortium.",
-            "wiley_catalogue_label": "Download Wiley Books Catalogue",
-            "wiley_catalogue_link": "https://www.wileyindia.com/Wiley_Online_Resources/UGC%20Bangladesh/UGC%20Bangladesh.html",
+            "wiley_catalogue_label": "View Wiley Books Catalogue",
+            "wiley_catalogue_link": "https://wiley.mindtickle.com/room/5d427031-3018-4732-9282-b43154a0f529",
             "image": "https://www.baust.edu.bd/wp-content/uploads/2021/12/e-resource-corner-1.jpg",
             "image_alt": "E-Resource Corner at BAUST",
             "fallback_image": "https://placehold.co/650x488/0f5132/ffffff?text=E-Resource+Corner",

@@ -161,7 +161,7 @@ class IpeDepartmentController extends Controller
         $department = Department::where('slug', 'ipe')->first();
 
         return Inertia::render('Academic/Ipe/EventDetail', [
-            'event' => $event,
+            'event' => $event->loadMissing('files'),
             'relatedEvents' => $relatedEvents,
             'department' => $department,
         ]);

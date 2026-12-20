@@ -49,7 +49,7 @@ class Department extends Model
         'video_gallery_subtitle',
     ];
 
-    protected $casts = ['is_active' => 'boolean', 'page_texts' => 'array'];
+    protected $casts = ['is_active' => 'boolean', 'page_texts' => 'array', 'hidden_menus' => 'array'];
 
     /**
      * The text each page shows when the focal point hasn't overridden it, for

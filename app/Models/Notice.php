@@ -44,6 +44,12 @@ class Notice extends Model
         'published_at' => 'datetime',
     ];
 
+    /** Documents and captioned photos besides the main attachment, in display order. */
+    public function files(): HasMany
+    {
+        return $this->hasMany(NoticeFile::class)->orderBy('order')->orderBy('id');
+    }
+
     public function categories(): BelongsToMany
     {
         return $this->belongsToMany(NoticeCategory::class);

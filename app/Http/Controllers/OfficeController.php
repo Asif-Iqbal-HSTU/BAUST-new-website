@@ -16,18 +16,7 @@ class OfficeController extends Controller
 
         $facultyMeta = OfficeMember::facultyMeta($office);
 
-        $members = OfficeMember::where('office', $office)
-            ->orderBy('tier')->orderBy('order')->get()
-            ->map(fn ($m) => [
-                'id' => $m->id,
-                'name' => $m->name,
-                'designation' => $m->designation,
-                'photo' => $m->photo,
-                'phone' => $m->phone,
-                'email' => $m->email,
-                'education' => $m->education ?? [],
-                'tier' => $m->tier,
-            ]);
+        $members = OfficeMember::publicList($office);
 
         // If this is a Faculty Dean's Office, render the dedicated academic faculty page
         if ($facultyMeta) {

@@ -44,6 +44,8 @@ export interface FacultyMember {
     phone?: string | null;
     email?: string | null;
     personal_email?: string | null;
+    google_scholar_url?: string | null;
+    researchgate_url?: string | null;
     education: string[];
     biography?: string | null;
     experience?: string | null;

@@ -232,7 +232,7 @@ class CeDepartmentController extends Controller
         $department = Department::where('slug', 'ce')->first();
 
         return Inertia::render('Academic/Ce/EventDetail', [
-            'event' => $event,
+            'event' => $event->loadMissing('files'),
             'relatedEvents' => $relatedEvents,
             'department' => $department,
         ]);

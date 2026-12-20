@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Department;
 use App\Models\Notice;
+use App\Models\NoticeFile;
+use App\Support\NoticeImage;
 use App\Models\NoticeCategory;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -87,10 +89,23 @@ class NoticeController extends Controller
             'category_ids.*' => 'exists:notice_categories,id',
             'attachment_file' => 'nullable|file|max:10240', // 10MB
             'attachment_url' => 'nullable|string',
+            // More documents and a photo gallery (with captions), besides the main attachment
+            'new_documents' => 'nullable|array|max:50',
+            'new_documents.*.file' => 'required|file|max:20480|mimes:pdf,doc,docx,xls,xlsx,ppt,pptx,odt,ods,odp,csv,txt,rtf,zip,jpg,jpeg,png',
+            'new_documents.*.name' => 'nullable|string|max:255',
+            'new_photos' => 'nullable|array|max:50',
+            'new_photos.*.file' => 'required|image|mimes:jpg,jpeg,png,gif,webp|max:15360',
+            'new_photos.*.caption' => 'nullable|string|max:2000',
+            'files' => 'nullable|array',
+            'files.*.id' => 'required|integer',
+            'files.*.name' => 'nullable|string|max:255',
+            'files.*.caption' => 'nullable|string|max:2000',
+            'files.*.remove' => 'nullable|boolean',
             'coverages' => 'nullable|array',
             'coverages.*.newspaper_name' => 'required_with:coverages|string|max:255',
             'coverages.*.url' => 'nullable|string|max:2048',
             'coverages.*.clipping_file' => 'nullable|file|max:10240',
+            'coverages.*.existing_clipping_file' => 'nullable|string|max:500',
             'coverages.*.published_date' => 'nullable|date',
             'coverages.*.hardcopy_archive_page' => 'nullable|string|max:50',
             'coverages.*.remarks' => 'nullable|string',
@@ -126,7 +141,7 @@ class NoticeController extends Controller
         }
 
         $data = $validated;
-        unset($data['category_ids'], $data['attachment_file'], $data['attachment_url'], $data['coverages']);
+        unset($data['category_ids'], $data['attachment_file'], $data['attachment_url'], $data['coverages'], $data['new_documents'], $data['new_photos'], $data['files']);
 
         if ($user->isDeptAdmin()) {
             // Their department or a program of their faculty (e.g. MBA); never university-wide.
@@ -166,8 +181,92 @@ class NoticeController extends Controller
         }
 
         $this->syncCoverages($notice, $validated['coverages'] ?? []);
+        $this->syncFiles($notice, $request);
 
         return redirect()->route('admin.notices.index')->with('success', 'Notice created successfully.');
+    }
+
+    /**
+     * Additional documents and captioned photos: edits to existing ones (name, caption,
+     * order, removal) come in `files`, new uploads in `new_documents` / `new_photos`.
+     * Photos are resized on upload (NoticeImage).
+     */
+    private function syncFiles(Notice $notice, Request $request): void
+    {
+        $existing = $notice->files()->get()->keyBy('id');
+        $order = ['document' => 0, 'photo' => 0];
+
+        foreach ((array) $request->input('files', []) as $row) {
+            $file = $existing->get((int) ($row['id'] ?? 0));
+            if (! $file) {
+                continue; // not this notice's file
+            }
+            if (filter_var($row['remove'] ?? false, FILTER_VALIDATE_BOOLEAN)) {
+                $this->deleteStored($file->path);
+                $file->delete();
+                continue;
+            }
+            $file->update([
+                'name' => $file->kind === NoticeFile::DOCUMENT ? (trim((string) ($row['name'] ?? '')) ?: $file->name) : $file->name,
+                'caption' => $file->kind === NoticeFile::PHOTO ? (trim((string) ($row['caption'] ?? '')) ?: null) : null,
+                'order' => $order[$file->kind]++,
+            ]);
+        }
+        // Files the form didn't mention keep their place after the ones it did.
+        foreach ($existing->whereNotIn('id', collect($request->input('files', []))->pluck('id')->map(fn ($id) => (int) $id)) as $file) {
+            if ($file->exists) {
+                $file->update(['order' => $order[$file->kind]++]);
+            }
+        }
+
+        foreach ((array) $request->file('new_documents', []) as $i => $upload) {
+            $upload = $upload['file'] ?? null;
+            if (! $upload instanceof \Illuminate\Http\UploadedFile) {
+                continue;
+            }
+            $original = pathinfo($upload->getClientOriginalName(), PATHINFO_FILENAME);
+            $notice->files()->create([
+                'kind' => NoticeFile::DOCUMENT,
+                'path' => '/storage/'.$upload->store('notices/files', 'public'),
+                'name' => trim((string) $request->input("new_documents.{$i}.name", '')) ?: $original,
+                'extension' => strtolower($upload->getClientOriginalExtension()),
+                'size' => $upload->getSize(),
+                'order' => $order['document']++,
+            ]);
+        }
+
+        foreach ((array) $request->file('new_photos', []) as $i => $upload) {
+            $upload = $upload['file'] ?? null;
+            if (! $upload instanceof \Illuminate\Http\UploadedFile) {
+                continue;
+            }
+            $stored = NoticeImage::store($upload, 'notices/photos');
+            $notice->files()->create([
+                'kind' => NoticeFile::PHOTO,
+                'path' => $stored['path'],
+                'name' => $upload->getClientOriginalName(),
+                'caption' => trim((string) $request->input("new_photos.{$i}.caption", '')) ?: null,
+                'extension' => $stored['extension'],
+                'size' => $stored['size'],
+                'order' => $order['photo']++,
+            ]);
+        }
+    }
+
+    /** An image placed inside the notice text by the editor's Insert image button. */
+    public function uploadEditorImage(Request $request)
+    {
+        abort_unless($request->user()?->can('manage-notices'), 403);
+        $request->validate(['image' => 'required|image|mimes:jpg,jpeg,png,gif,webp|max:15360']);
+
+        return response()->json(['url' => NoticeImage::store($request->file('image'), 'notices/inline')['path']]);
+    }
+
+    private function deleteStored(?string $path): void
+    {
+        if ($path && str_starts_with($path, '/storage/')) {
+            Storage::disk('public')->delete(substr($path, strlen('/storage/')));
+        }
     }
 
     /**
@@ -176,23 +275,27 @@ class NoticeController extends Controller
      */
     private function syncCoverages(Notice $notice, array $coverages): void
     {
-        foreach ($notice->pressCoverages as $existing) {
-            if ($existing->clipping_file && str_starts_with($existing->clipping_file, '/storage/')) {
-                Storage::disk('public')->delete(str_replace('/storage/', '', $existing->clipping_file));
-            }
-        }
+        // Clippings this notice already has. A row that comes back with its
+        // `existing_clipping_file` keeps that file; only clippings that are replaced
+        // or whose row was removed are deleted from disk.
+        $oldClippings = $notice->pressCoverages()->pluck('clipping_file')->filter()->all();
+        $kept = [];
         $notice->pressCoverages()->delete();
 
         foreach (array_values($coverages) as $i => $coverage) {
             $hasFile = isset($coverage['clipping_file']) && $coverage['clipping_file'] instanceof \Illuminate\Http\UploadedFile;
+            $existingClip = $coverage['existing_clipping_file'] ?? null;
+            $existingClip = $existingClip && in_array($existingClip, $oldClippings, true) ? $existingClip : null;
 
-            if (empty($coverage['newspaper_name']) || (empty($coverage['url']) && !$hasFile)) {
+            if (empty($coverage['newspaper_name']) || (empty($coverage['url']) && !$hasFile && !$existingClip)) {
                 continue;
             }
 
-            $clippingPath = null;
+            $clippingPath = $existingClip;
             if ($hasFile) {
                 $clippingPath = '/storage/' . $coverage['clipping_file']->store('press-coverage', 'public');
+            } elseif ($existingClip) {
+                $kept[] = $existingClip;
             }
 
             $notice->pressCoverages()->create([
@@ -205,6 +308,10 @@ class NoticeController extends Controller
                 'order' => $i,
             ]);
         }
+
+        foreach (array_diff($oldClippings, $kept) as $removed) {
+            $this->deleteStored($removed);
+        }
     }
  
     public function edit(Notice $notice)
@@ -216,7 +323,7 @@ class NoticeController extends Controller
         }
 
         return Inertia::render('Admin/Notices/Form', [
-            'notice' => $notice->load(['categories', 'pressCoverages']),
+            'notice' => $notice->load(['categories', 'pressCoverages', 'files']),
             'categories' => NoticeCategory::when($user->isAdmissionAdmin(), fn ($q) => $q->where('slug', 'admission-notice'))->orderBy('order')->get(),
             'departments' => $this->departmentOptions($user),
             'prCategorySlugs' => Notice::PR_CATEGORY_SLUGS,
@@ -243,10 +350,23 @@ class NoticeController extends Controller
             'category_ids.*' => 'exists:notice_categories,id',
             'attachment_file' => 'nullable|file|max:10240',
             'attachment_url' => 'nullable|string',
+            // More documents and a photo gallery (with captions), besides the main attachment
+            'new_documents' => 'nullable|array|max:50',
+            'new_documents.*.file' => 'required|file|max:20480|mimes:pdf,doc,docx,xls,xlsx,ppt,pptx,odt,ods,odp,csv,txt,rtf,zip,jpg,jpeg,png',
+            'new_documents.*.name' => 'nullable|string|max:255',
+            'new_photos' => 'nullable|array|max:50',
+            'new_photos.*.file' => 'required|image|mimes:jpg,jpeg,png,gif,webp|max:15360',
+            'new_photos.*.caption' => 'nullable|string|max:2000',
+            'files' => 'nullable|array',
+            'files.*.id' => 'required|integer',
+            'files.*.name' => 'nullable|string|max:255',
+            'files.*.caption' => 'nullable|string|max:2000',
+            'files.*.remove' => 'nullable|boolean',
             'coverages' => 'nullable|array',
             'coverages.*.newspaper_name' => 'required_with:coverages|string|max:255',
             'coverages.*.url' => 'nullable|string|max:2048',
             'coverages.*.clipping_file' => 'nullable|file|max:10240',
+            'coverages.*.existing_clipping_file' => 'nullable|string|max:500',
             'coverages.*.published_date' => 'nullable|date',
             'coverages.*.hardcopy_archive_page' => 'nullable|string|max:50',
             'coverages.*.remarks' => 'nullable|string',
@@ -282,7 +402,7 @@ class NoticeController extends Controller
         }
 
         $data = $validated;
-        unset($data['category_ids'], $data['attachment_file'], $data['attachment_url'], $data['coverages']);
+        unset($data['category_ids'], $data['attachment_file'], $data['attachment_url'], $data['coverages'], $data['new_documents'], $data['new_photos'], $data['files']);
 
         if ($user->isDeptAdmin()) {
             // Their department or a program of their faculty (e.g. MBA); never university-wide.
@@ -329,6 +449,7 @@ class NoticeController extends Controller
 
         $notice->categories()->sync($validated['category_ids'] ?? []);
         $this->syncCoverages($notice, $validated['coverages'] ?? []);
+        $this->syncFiles($notice, $request);
 
         return redirect()->route('admin.notices.index')->with('success', 'Notice updated successfully.');
     }
@@ -369,6 +490,9 @@ class NoticeController extends Controller
             Storage::disk('public')->delete(str_replace('/storage/', '', $notice->attachment));
         }
  
+        foreach ($notice->files as $file) {
+            $this->deleteStored($file->path);
+        }
         $notice->categories()->detach();
         $notice->delete();
  

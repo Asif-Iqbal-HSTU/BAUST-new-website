@@ -161,7 +161,7 @@ class CseDepartmentController extends Controller
         $department = Department::where('slug', 'cse')->first();
 
         return Inertia::render('Academic/Cse/EventDetail', [
-            'event' => $event,
+            'event' => $event->loadMissing('files'),
             'relatedEvents' => $relatedEvents,
             'department' => $department,
         ]);

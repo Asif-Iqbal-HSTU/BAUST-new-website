@@ -3,7 +3,7 @@ import { Head, Link } from '@inertiajs/react';
 import Navbar from '@/custom_components/Navbar';
 import Footer from '@/custom_components/Footer';
 import PageHero from '@/custom_components/PageHero';
-import PsychologicalCounselingSection from '@/custom_components/PsychologicalCounselingSection';
+import PsychologicalCounselingSection, { type Psychologist } from '@/custom_components/PsychologicalCounselingSection';
 import {
     Wifi, MonitorPlay, FlaskConical, BedDouble, UtensilsCrossed, BookOpen,
     ArrowRight, Users, Phone, ShieldCheck, ArrowUpRight,
@@ -122,7 +122,7 @@ function SectionHeading({ icon: Icon, kicker, title }: { icon: React.ElementType
     );
 }
 
-export default function FacilitiesIndex() {
+export default function FacilitiesIndex({ psychologist = null }: { psychologist?: Psychologist | null }) {
     return (
         <div className="min-h-screen flex flex-col font-sans" style={{ background: 'linear-gradient(135deg, #f0fdf4 0%, #f8fafc 50%, #f0fdf4 100%)' }}>
             <Head title="Campus Facilities - BAUST" />
@@ -455,7 +455,7 @@ export default function FacilitiesIndex() {
                 </section>
 
                 {/* Psychological Counseling & Guidance Cell */}
-                <PsychologicalCounselingSection />
+                <PsychologicalCounselingSection psychologist={psychologist} />
 
                 {/* Transport */}
                 <section id="transport" className="scroll-mt-24 grid lg:grid-cols-2 gap-8 items-center">

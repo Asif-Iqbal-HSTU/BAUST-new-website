@@ -180,7 +180,7 @@ class DbaDepartmentController extends Controller
         $department = $this->getDepartment();
 
         return Inertia::render('Academic/Dba/EventDetail', [
-            'event' => $event,
+            'event' => $event->loadMissing('files'),
             'relatedEvents' => $relatedEvents,
             'department' => $department,
         ]);

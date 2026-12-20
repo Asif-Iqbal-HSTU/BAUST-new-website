@@ -15,6 +15,7 @@ import {
     Users, 
     Sparkles 
 } from 'lucide-react';
+import ResearchProfileLinks from '@/custom_components/ResearchProfileLinks';
 
 export interface FacultyMember {
     id: number;
@@ -24,6 +25,8 @@ export interface FacultyMember {
     phone?: string | null;
     email?: string | null;
     personal_email?: string | null;
+    google_scholar_url?: string | null;
+    researchgate_url?: string | null;
     education: string[];
     biography?: string | null;
     experience?: string | null;
@@ -548,6 +551,15 @@ export default function ProfileModal({ member, onClose }: ProfileModalProps) {
                                             );
                                         })}
                                     </div>
+                                </div>
+                            </div>
+                        )}
+                        {(member.google_scholar_url || member.researchgate_url) && (
+                            <div className="flex items-start gap-2.5">
+                                <Link2 className="w-4 h-4 text-emerald-600 mt-0.5 flex-shrink-0" />
+                                <div className="min-w-0">
+                                    <p className="text-[10px] text-gray-400 font-bold uppercase tracking-wider">Research Profiles</p>
+                                    <ResearchProfileLinks member={member} variant="labeled" className="mt-1.5" />
                                 </div>
                             </div>
                         )}

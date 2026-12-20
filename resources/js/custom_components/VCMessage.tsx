@@ -12,96 +12,49 @@ import {
 } from 'lucide-react';
 import { Link } from '@inertiajs/react';
 
-// Official Home Sliders from baust.edu.bd
-const EVENT_SLIDES = [
-    {
-        id: 1,
-        image: "/images/sliders/admission-winter-2027.jpg",
-        title: "Admission Open For Winter 2027",
-        date: "August 2026",
-        category: "Admission Notice",
-        badgeColor: "bg-emerald-600 text-white",
-        description: "Applications are open for undergraduate & graduate programs with merit scholarships.",
-        link: "/admission/apply-online-instruction"
-    },
-    {
-        id: 2,
-        image: "/images/sliders/19th-academic-council.jpeg",
-        title: "19th Academic Council Meeting",
-        date: "August 2026",
-        category: "Academic Council",
-        badgeColor: "bg-blue-600 text-white",
-        description: "Deliberating on academic curricula, educational policies, and institutional standards.",
-        link: "/administration/regulatory-bodies/academic-council"
-    },
-    {
-        id: 3,
-        image: "/images/sliders/15th-disciplinary-committee.jpeg",
-        title: "15th Disciplinary Committee Meeting",
-        date: "July 2026",
-        category: "Disciplinary Committee",
-        badgeColor: "bg-slate-700 text-white",
-        description: "Convened at BAUST conference room presided over by the Honourable Vice Chancellor.",
-        link: "/administration/regulatory-bodies/discipline-committee"
-    },
-    {
-        id: 4,
-        image: "/images/sliders/25th-finance-committee.jpeg",
-        title: "25th Finance Committee Meeting",
-        date: "June 2026",
-        category: "Finance Committee",
-        badgeColor: "bg-amber-600 text-white",
-        description: "Reviewing institutional budget allocations, development funds, and financial planning.",
-        link: "/administration/regulatory-bodies/finance-committee"
-    },
-    {
-        id: 5,
-        image: "/images/sliders/goc-visit.jpg",
-        title: "GOC, 66 Infantry Division Visits BAUST",
-        date: "April 2026",
-        category: "Patronage & Visit",
-        badgeColor: "bg-emerald-700 text-white",
-        description: "Area Commander, Rangpur Area reviews university development, laboratories, and campus facilities.",
-        link: "/about/brief-history"
-    },
-    {
-        id: 6,
-        image: "/images/sliders/pohela-boishakh.jpeg",
-        title: "Pohela Boishakh 1433 Celebration",
-        date: "April 2026",
-        category: "Cultural Festival",
-        badgeColor: "bg-rose-600 text-white",
-        description: "Traditional Bengali New Year cultural festivities, music, and colorful celebrations.",
-        link: "/facilities"
-    },
-    {
-        id: 7,
-        image: "/images/sliders/11th-raising-day.jpeg",
-        title: "11th Raising Day of BAUST",
-        date: "February 2026",
-        category: "University Heritage",
-        badgeColor: "bg-indigo-600 text-white",
-        description: "Commemorating the founding anniversary and institutional milestones of BAUST Saidpur.",
-        link: "/about/brief-history"
-    }
-];
+/** A home-page "Important Events" slide, managed in Admin > Home Page Events. */
+export interface EventSlide {
+    id: number;
+    image: string;
+    title: string;
+    date_label: string | null;
+    category: string | null;
+    badge_color: string;
+    description: string | null;
+    link: string | null;
+}
 
-export default function VCMessage() {
+/** Badge colours offered in the admin (keep in sync with HomeEventSlide::BADGE_COLORS). */
+export const BADGE_CLASSES: Record<string, string> = {
+    emerald: 'bg-emerald-600 text-white',
+    green: 'bg-emerald-700 text-white',
+    blue: 'bg-blue-600 text-white',
+    indigo: 'bg-indigo-600 text-white',
+    slate: 'bg-slate-700 text-white',
+    amber: 'bg-amber-600 text-white',
+    rose: 'bg-rose-600 text-white',
+    red: 'bg-red-600 text-white',
+};
+
+
+export default function VCMessage({ slides = [] }: { slides?: EventSlide[] }) {
     const [currentEvent, setCurrentEvent] = useState(0);
     const [isHovered, setIsHovered] = useState(false);
-    const totalEvents = EVENT_SLIDES.length;
+    const totalEvents = slides.length;
 
     const nextEvent = () => {
+        if (totalEvents < 2) return;
         setCurrentEvent((prev) => (prev + 1) % totalEvents);
     };
 
     const prevEvent = () => {
+        if (totalEvents < 2) return;
         setCurrentEvent((prev) => (prev - 1 + totalEvents) % totalEvents);
     };
 
     // Auto-advance slides every 5s unless hovered
     useEffect(() => {
-        if (isHovered) return;
+        if (isHovered || totalEvents < 2) return;
         const interval = setInterval(() => {
             setCurrentEvent((prev) => (prev + 1) % totalEvents);
         }, 5000);
@@ -109,7 +62,7 @@ export default function VCMessage() {
         return () => clearInterval(interval);
     }, [totalEvents, isHovered]);
 
-    const activeSlide = EVENT_SLIDES[currentEvent];
+    const activeSlide: EventSlide | null = slides[currentEvent] ?? slides[0] ?? null;
 
     return (
         <section className="relative py-14 sm:py-18 bg-gradient-to-b from-white via-slate-50/60 to-white">
@@ -280,6 +233,11 @@ export default function VCMessage() {
 
                             {/* Main Animated Slider Visual */}
                             <div className="relative h-56 sm:h-60 rounded-2xl overflow-hidden bg-slate-950 shadow-md">
+                                {!activeSlide ? (
+                                    <div className="absolute inset-0 flex items-center justify-center p-6 text-center text-sm text-slate-400">
+                                        No events to show right now.
+                                    </div>
+                                ) : (
                                 <AnimatePresence mode="wait">
                                     <motion.div
                                         key={activeSlide.id}
@@ -305,19 +263,23 @@ export default function VCMessage() {
 
                                         {/* Floating Category & Date Badges */}
                                         <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-2">
-                                            <span className={`px-2.5 py-1 rounded-md text-[11px] font-bold uppercase tracking-wider backdrop-blur-md shadow-xs ${activeSlide.badgeColor}`}>
-                                                {activeSlide.category}
-                                            </span>
-                                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium bg-black/50 text-white backdrop-blur-md border border-white/20">
-                                                <Calendar size={13} className="text-emerald-300" />
-                                                <span>{activeSlide.date}</span>
-                                            </span>
+                                            {activeSlide.category ? (
+                                                <span className={`px-2.5 py-1 rounded-md text-[11px] font-bold uppercase tracking-wider backdrop-blur-md shadow-xs ${BADGE_CLASSES[activeSlide.badge_color] ?? BADGE_CLASSES.emerald}`}>
+                                                    {activeSlide.category}
+                                                </span>
+                                            ) : <span />}
+                                            {activeSlide.date_label && (
+                                                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium bg-black/50 text-white backdrop-blur-md border border-white/20">
+                                                    <Calendar size={13} className="text-emerald-300" />
+                                                    <span>{activeSlide.date_label}</span>
+                                                </span>
+                                            )}
                                         </div>
 
                                         {/* Bottom Overlay Info with Clickable Link */}
                                         <div className="absolute bottom-3 left-4 right-4 text-white">
-                                            <a 
-                                                href={activeSlide.link}
+                                            <a
+                                                href={activeSlide.link || undefined}
                                                 className="block group/link"
                                             >
                                                 <h3 className="font-poppins font-bold text-lg sm:text-xl drop-shadow-sm text-white mb-1 leading-tight group-hover/link:text-emerald-300 transition-colors">
@@ -330,6 +292,7 @@ export default function VCMessage() {
                                         </div>
                                     </motion.div>
                                 </AnimatePresence>
+                                )}
                             </div>
                         </div>
 
@@ -337,7 +300,7 @@ export default function VCMessage() {
                         <div className="pt-4 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-4 mt-auto">
                             {/* Segmented Progress Indicators */}
                             <div className="flex items-center gap-1.5">
-                                {EVENT_SLIDES.map((_, idx) => (
+                                {totalEvents > 1 && slides.map((_, idx) => (
                                     <button
                                         key={idx}
                                         onClick={() => setCurrentEvent(idx)}

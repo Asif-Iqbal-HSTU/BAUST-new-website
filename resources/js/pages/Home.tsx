@@ -5,7 +5,7 @@ import Navbar from "@/custom_components/Navbar";
 import GreenButton from "@/custom_components/GreenButton";
 import WhiteButton from "@/custom_components/WhiteButton";
 import HeroBanner from '@/custom_components/HeroBanner';
-import VCMessage from '@/custom_components/VCMessage';
+import VCMessage, { type EventSlide } from '@/custom_components/VCMessage';
 import Academics from '@/custom_components/Academics';
 import Facilities from '@/custom_components/Facilities';
 import NoticesAndEvents, { NoticeItem, NewsEventItem } from '@/custom_components/NoticesAndEvents';
@@ -16,9 +16,10 @@ interface HomeProps {
     notices?: NoticeItem[];
     newsEvents?: NewsEventItem[];
     stats?: { faculty: number; departments: number };
+    eventSlides?: EventSlide[];
 }
 
-export default function Home({ notices = [], newsEvents = [], stats }: HomeProps) {
+export default function Home({ notices = [], newsEvents = [], stats, eventSlides = [] }: HomeProps) {
     return (
         <>
             <SeoHead title="BAUST - Bangladesh Army University of Science and Technology" />
@@ -27,7 +28,7 @@ export default function Home({ notices = [], newsEvents = [], stats }: HomeProps
 
             <HeroBanner stats={stats} />
 
-            <VCMessage />
+            <VCMessage slides={eventSlides} />
 
             <Academics />
 

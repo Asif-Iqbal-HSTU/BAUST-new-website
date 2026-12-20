@@ -15,6 +15,51 @@ use Inertia\Response;
 
 class IqacController extends Controller
 {
+    private const TYPES = [
+        'events' => ['model' => IqacEvent::class, 'label' => 'Activities & Events'],
+        'notices' => ['model' => IqacNotice::class, 'label' => 'Notices'],
+    ];
+
+    /** One IQAC event or notice on its own page, with the rest of that list beside it. */
+    public function show(string $type, string $slug): Response
+    {
+        $model = self::TYPES[$type]['model'];
+        $item = $model::where('slug', $slug)->firstOrFail();
+
+        return Inertia::render('Iqac/Show', [
+            'type' => $type,
+            'typeLabel' => self::TYPES[$type]['label'],
+            'item' => $item->page(),
+            'others' => $model::whereKeyNot($item->getKey())->orderBy('order')->get()->map->summary(),
+        ]);
+    }
+
+    /**
+     * Activities & Highlights: one photo from each of the latest events (newest
+     * first, linking to the event), topped up with the hand-made slides, 10 in all.
+     */
+    private function slides(int $total = 10)
+    {
+        $fromEvents = IqacEvent::orderBy('order')->get()
+            ->filter(fn ($e) => $e->image || ! empty($e->photos))
+            ->take($total)
+            ->map(fn ($e) => [
+                'img' => $e->image ?: $e->photos[0],
+                'title' => $e->title,
+                'date' => $e->date_label,
+                'href' => "/iqac/events/{$e->slug}",
+            ]);
+
+        $extra = IqacSlide::orderBy('order')->take(max(0, $total - $fromEvents->count()))->get()->map(fn ($sl) => [
+            'img' => $sl->image,
+            'title' => $sl->title,
+            'date' => $sl->date_label,
+            'href' => null,
+        ]);
+
+        return $fromEvents->concat($extra)->unique('img')->values();
+    }
+
     public function index(): Response
     {
         $s = IqacSetting::allDecoded();
@@ -47,19 +92,14 @@ class IqacController extends Controller
                     'role' => $m->role,
                     'affiliation' => $m->affiliation,
                     'credentials' => $m->credentials,
+                    'mobile' => $m->mobile,
+                    'email' => $m->email,
                     'photo' => $m->photo,
                     'lead' => (bool) $m->is_lead,
                 ]),
-                'events' => IqacEvent::orderBy('order')->get()->map(fn ($e) => [
-                    'date' => $e->date_label,
-                    'title' => $e->title,
-                ]),
-                'notices' => IqacNotice::orderBy('order')->pluck('text'),
-                'slides' => IqacSlide::orderBy('order')->get()->map(fn ($sl) => [
-                    'img' => $sl->image,
-                    'title' => $sl->title,
-                    'date' => $sl->date_label,
-                ]),
+                'events' => IqacEvent::orderBy('order')->get()->map->summary(),
+                'notices' => IqacNotice::orderBy('order')->get()->map->summary(),
+                'slides' => $this->slides(),
                 'contact' => [
                     'address' => $s['contact_address'] ?? '',
                     'email' => $s['contact_email'] ?? '',
